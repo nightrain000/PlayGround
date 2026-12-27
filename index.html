@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#171a17">
-  <title>Hollow & Hearth — a woodland card duel</title>
+  <title>Hollow & Hearth — uma disputa nas sombras</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23171a17'/%3E%3Cpath d='M32 10l5 17 17 5-17 5-5 17-5-17-17-5 17-5z' fill='%23d4ad65'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -13,69 +14,78 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="Hollow and Hearth home">
+      <a class="brand" href="#" aria-label="Hollow and Hearth página inicial">
         <span class="brand-mark">✳</span>
-        <span><strong>HOLLOW <i>&</i> HEARTH</strong><small>A little woodland wager</small></span>
+        <span><strong>HOLLOW <i>&</i> HEARTH</strong><small>Uma pequena aposta nas sombras</small></span>
       </a>
-      <div class="season-tag"><span class="moon">☾</span> THE LONG TWILIGHT <span class="season-divider"></span> <span id="round-label">SHIFT 01</span></div>
-      <div class="top-actions"><button class="icon-btn" id="rules-button" aria-label="How to play" title="How to play">i</button><button class="new-game" id="new-game">↻ <span>New game</span></button></div>
+      <div class="season-tag"><span class="moon">☾</span> O CREPÚSCULO LONGO <span class="season-divider"></span> <span id="round-label">TURNO 01</span></div>
+      <div class="top-actions"><button class="icon-btn" id="rules-button" aria-label="Como jogar" title="Como jogar">i</button><button class="new-game" id="new-game">↻ <span>Novo jogo</span></button></div>
     </header>
 
     <main class="layout">
       <aside class="left-rail">
         <section class="rail-card intro-card">
-          <div class="tiny-label">A TALE IN THE MAKING</div>
-          <h1>Where the<br>woods <em>keep</em><br>their secrets.</h1>
-          <p>Send your strange little companions into the gloaming. The last coven standing claims the moon.</p>
+          <div class="tiny-label">UMA TÁLEIA EM FORMAÇÃO</div>
+          <h1>Onde a<br>floresta <em>guarda</em><br>seus segredos.</h1>
+          <p>Envie seus pequenos companheiros ao crepúsculo. O último grupo em pé reivindica a lua.</p>
           <div class="ornament-rule"><span>✦</span></div>
-          <div class="goal-row"><span class="goal-icon">♜</span><span><b>YOUR PURPOSE</b><small>Outlast the Hollow Court</small></span></div>
+          <div class="goal-row"><span class="goal-icon">♜</span><span><b>SEU OBJETIVO</b><small>Sobreviver à Corte Oca</small></span></div>
         </section>
         <section class="rail-card market-card">
-          <div class="section-title"><div><span class="tiny-label">THE WANDERER'S CART</span><h2>Moonlit market</h2></div><span class="bag-icon">♧</span></div>
-          <p class="market-note">A new face for your menagerie. <b>2 coins</b> each.</p>
+          <div class="section-title"><div><span class="tiny-label">CARROÇA DO VIAJANTE</span><h2>Mercado lunar</h2></div><span class="bag-icon">♧</span></div>
+          <p class="market-note">Um novo rosto para seu grupo. <b>2 moedas</b> cada.</p>
           <div id="market-items" class="market-items"></div>
-          <div class="market-foot"><span>REFRESHES WITH THE MOON</span><span class="refresh-icon">☾</span></div>
+          <div class="market-foot"><span>MUDANÇA AO AMANHECER</span><span class="refresh-icon">☾</span></div>
         </section>
         <section class="rail-card keepsake-card">
-          <div class="keepsake-icon">✧</div><p>Every fallen beast leaves a little <em>luck</em> behind.</p>
+          <div class="keepsake-icon">✧</div><p>Cada animal derrotado deixa um pouco de <em>sorte</em> para trás.</p>
         </section>
       </aside>
 
       <section class="game-column">
         <div class="matchbar">
-          <div class="player-identity enemy-identity"><div class="avatar enemy-avatar">♟</div><div><span class="tiny-label">YOUR OPPONENT</span><strong>The Hollow Court</strong></div></div>
+          <div class="player-identity enemy-identity"><div class="avatar enemy-avatar">♟</div><div><span class="tiny-label">SEU OPONENTE</span><strong>A Corte Oca</strong></div></div>
           <div class="match-center"><span class="match-line"></span><span class="match-seal">VS</span><span class="match-line"></span></div>
-          <div class="player-identity you-identity"><div class="avatar you-avatar">✿</div><div><span class="tiny-label">YOUR COVEN</span><strong>You</strong></div><div class="coin-purse"><span>◉</span><b id="coin-count">0</b></div></div>
+          <div class="player-identity you-identity"><div class="avatar you-avatar">✿</div><div><span class="tiny-label">SEU CLÃ</span><strong>Você</strong></div><div class="coin-purse"><span>◉</span><b id="coin-count">0</b></div></div>
         </div>
 
-        <section class="battlefield" aria-label="Battlefield">
-          <div class="board-caption enemy-caption"><span class="side-marker">✦</span><span>THE HOLLOW COURT</span><span class="living-count" id="enemy-count">2 BEASTS</span></div>
-          <div class="lanes enemy-lanes" id="enemy-board" aria-label="Opponent's four animal slots"></div>
-          <div class="board-divider"><span>✧</span><span class="divider-text">THE NO-MAN'S LAND</span><span>✧</span></div>
-          <div class="lanes player-lanes" id="player-board" aria-label="Your four animal slots"></div>
-          <div class="board-caption player-caption"><span class="side-marker">✿</span><span>YOUR SIDE</span><span class="living-count" id="player-count">2 BEASTS</span></div>
+        <section class="battlefield" aria-label="Campo de batalha">
+          <div class="board-caption enemy-caption"><span class="side-marker">✦</span><span>A CORTE OCA</span><span class="living-count" id="enemy-count">2 BEASTS</span></div>
+          <div class="lanes enemy-lanes" id="enemy-board" aria-label="Quatro posições do oponente"></div>
+          <div class="board-divider"><span>✧</span><span class="divider-text">TERRA DE NINGUÉM</span><span>✧</span></div>
+          <div class="lanes player-lanes" id="player-board" aria-label="Suas quatro posições"></div>
+          <div class="board-caption player-caption"><span class="side-marker">✿</span><span>SEU LADO</span><span class="living-count" id="player-count">2 ANIMAIS</span></div>
           <div class="combat-flash" id="combat-flash" aria-live="polite"></div>
         </section>
 
         <section class="hand-section">
-          <div class="hand-heading"><div><span class="tiny-label">YOUR POCKET MENAGERIE</span><h2>Choose a companion <span id="hand-count">(5)</span></h2></div><div class="turn-hint" id="turn-hint"><span class="hint-dot"></span> Pick a card, then choose an open lane</div></div>
-          <div class="hand-row" id="player-hand" aria-label="Cards in your hand"></div>
-          <div class="play-controls"><div class="deck-info"><span class="deck-symbol">▤</span><span><b id="deck-count">10</b> cards in your satchel</span><span class="deck-separator">·</span><span>Play one beast each shift</span></div><button class="end-turn" id="end-turn">End shift <span>→</span></button></div>
+          <div class="hand-heading"><div><span class="tiny-label">SEU MENAGERIE DE BOLSO</span><h2>Escolha um companheiro <span id="hand-count">(5)</span></h2></div><div class="turn-hint" id="turn-hint"><span class="hint-dot"></span> Escolha uma carta e depois uma posição vazia</div></div>
+          <div class="hand-row" id="player-hand" aria-label="Cartas na sua mão"></div>
+          <div class="play-controls"><div class="deck-info"><span class="deck-symbol">▤</span><span><b id="deck-count">10</b> cartas na bolsa</span><span class="deck-separator">·</span><span>Jogue um animal por turno</span></div><button class="end-turn" id="end-turn">Encerrar turno <span>→</span></button></div>
         </section>
-        <section class="battle-log" aria-label="Battle log"><span class="log-icon">⌁</span><span id="log-text">The lanterns are lit. Choose the first beast to join your side.</span><button id="log-expand" aria-label="Show battle log">⌄</button></section>
+        <section class="battle-log" aria-label="Registro da batalha"><span class="log-icon">⌁</span><span id="log-text">As lanternas estão acesas. Escolha o primeiro animal para seu lado.</span><button id="log-expand" aria-label="Mostrar registro da batalha">⌄</button></section>
       </section>
     </main>
-    <footer class="footer"><span>✧ A TURN-BASED FABLE FOR TWO COVENS ✧</span><span>Made beneath a watching moon</span></footer>
+    <footer class="footer"><span>✧ UMA FÁBULA POR TURNOS PARA DOIS CLÃS ✧</span><span>Feito sob uma lua vigilante</span></footer>
   </div>
 
   <dialog id="rules-dialog" class="rules-dialog">
-    <button class="dialog-close" id="close-rules" aria-label="Close">×</button><span class="tiny-label">A FIELD GUIDE</span><h2>How to play</h2>
+    <button class="dialog-close" id="close-rules" aria-label="Fechar">×</button><span class="tiny-label">GUIA DE CAMPO</span><h2>Como jogar</h2>
     <div class="rule-list">
-      <p><b>1. Place a beast.</b> Choose one card from your hand, then tap an open lane on your side. You may skip a shift if you need to.</p>
-      <p><b>2. End the shift.</b> The Hollow Court takes its turn, then both sides attack at once. A beast strikes the foe directly across from it. A diagonal hunter strikes a neighboring lane only when its own lane is empty.</p>
-      <p><b>3. Gather luck.</b> Every beast that falls gives its keeper one coin. Spend two coins at the Moonlit Market to add a card to your satchel.</p>
-      <p><b>4. Be the last standing.</b> Fill the four lanes wisely. The first coven with no beasts left on the field or in its satchel loses.</p>
-    </div><button class="dialog-okay" id="okay-rules">Back to the woods</button>
+      <p><b>1. Coloque um animal.</b> Escolha uma carta da mão e toque em uma posição vazia do seu lado.</p>
+      <p><b>2. Encerrar turno.</b> A Corte Oca joga, e ambos os lados atacam. Ataques normais miram a frente. Caçadores diagonais miram vizinhos apenas quando necessário.</p>
+      <p><b>3. Recolha sorte.</b> Cada animal derrotado concede uma moeda. Junte duas moedas no Mercado Lunar.</p>
+      <p><b>4. Seja o último em pé.</b> Quando um clã fica com zero animais no campo, a disputa termina imediatamente.</p>
+    </div><button class="dialog-okay" id="okay-rules">Voltar à floresta</button>
+  </dialog>
+
+  <dialog id="result-dialog" class="result-dialog" aria-labelledby="result-title">
+    <div class="result-rays"></div>
+    <div class="result-seal" id="result-seal">✦</div>
+    <span class="tiny-label" id="result-kicker">A TÁLEIA ESTÁ CONTADA</span>
+    <h2 id="result-title">Vitória</h2>
+    <p id="result-copy">A Corte Oca não tem mais animais no campo.</p>
+    <button class="dialog-okay" id="play-again">Jogar novamente</button>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script src="app.js"></script>
