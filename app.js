@@ -95,10 +95,7 @@ function draw(player) {
     player.hand.push(player.deck.pop());
   }
 }
-function rewardAfterRound() {
-  const rewardedId = shuffled(CARDS.map((card) => card.id))[0];
-  state.hand.push(rewardedId);
-  state.history.push(`You received a ${byId[rewardedId].name} after the round.`);
+function drawEnemyAfterRound() {
   draw({ hand: state.enemyHand, deck: state.enemyDeck });
 }
 function targetLane(attacker, lane, otherBoard) {
@@ -276,7 +273,7 @@ async function endShift() {
 
   await new Promise(resolve => setTimeout(resolve, 260));
   state.round++;
-  rewardAfterRound();
+  drawEnemyAfterRound();
   maybeEnemyPurchase();
   state.busy = false;
   render();
