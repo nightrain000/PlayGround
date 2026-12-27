@@ -129,26 +129,75 @@ function enemyTurn() {
   state.enemy[choice.lane] = makeUnit(id);
   say(`The Hollow Court sends its ${byId[id].name} into lane ${choice.lane+1}.`);
 }
-function combat() {
+async function combat() {
   const pDamage = Array(4).fill(0), eDamage = Array(4).fill(0);
   for (let lane=0; lane<4; lane++) {
     const player = state.player[lane], enemy = state.enemy[lane];
     if (player) { const target=targetLane(player,lane,state.enemy); if(target!==null) eDamage[target]+=player.card.atk; }
     if (enemy) { const target=targetLane(enemy,lane,state.player); if(target!==null) pDamage[target]+=enemy.card.atk; }
   }
+
   const strikes = pDamage.some(Boolean)||eDamage.some(Boolean);
-  if (!strikes) { say('The field is quiet. No beast found a foe in reach.'); return; }
+  if (!strikes) {
+    const flash=$('#combat-flash');
+    flash.innerHTML='<span>✧ Ninguém atingiu o inimigo ✧</span>';
+    showToast('Ninguém encontrou um alvo nesta rodada.');
+    await new Promise(resolve=>setTimeout(resolve,850));
+    flash.innerHTML='';
+    say('O campo ficou quieto. Nenhum animal encontrou um alvo ao alcance.');
+    return;
+  }
+
+  const flash=$('#combat-flash');
+  const battlefield=$('.battlefield');
+  battlefield.classList.add('turn-active');
+
+  // Atacar em sequência torna possível acompanhar exatamente quem sofre dano.
+  for (let lane=0; lane<4; lane++) {
+    if (pDamage[lane] > 0) {
+      flash.innerHTML=`<span>⌁ Corte sofre −${pDamage[lane]} vida</span>`;
+      const enemyLane=$('#enemy-board').querySelector(`[data-lane="${lane}"]`);
+      if (enemyLane) {
+        enemyLane.querySelector('.unit-card')?.classList.add('hit');
+        enemyLane.insertAdjacentHTML('beforeend',`<span class="damage-pop damage-enemy">−${pDamage[lane]}</span>`);
+      }
+    }
+    if (eDamage[lane] > 0) {
+      flash.innerHTML=`<span>✦ Seu clã causa −${eDamage[lane]} vida</span>`;
+      const playerLane=$('#player-board').querySelector(`[data-lane="${lane}"]`);
+      if (playerLane) {
+        playerLane.querySelector('.unit-card')?.classList.add('attacking');
+        playerLane.insertAdjacentHTML('beforeend',`<span class="damage-pop damage-player">−${eDamage[lane]}</span>`);
+      }
+    }
+    await new Promise(resolve=>setTimeout(resolve,520));
+  }
+
   const fallenPlayer=[], fallenEnemy=[];
   state.player.forEach((unit,index)=>{if(unit){unit.hp-=pDamage[index];if(unit.hp<=0)fallenPlayer.push(index);}});
   state.enemy.forEach((unit,index)=>{if(unit){unit.hp-=eDamage[index];if(unit.hp<=0)fallenEnemy.push(index);}});
-  fallenPlayer.forEach(index=>{const name=state.player[index].card.name;state.player[index]=null;state.coins++;state.history.push(`${name} fell; you gained a moon coin.`);});
-  fallenEnemy.forEach(index=>{const name=state.enemy[index].card.name;state.enemy[index]=null;state.enemyCoins++;state.history.push(`${name} fell; the Court gained a moon coin.`);});
+
+  fallenEnemy.forEach(index=>{
+    const lane=$('#enemy-board').querySelector(`[data-lane="${index}"]`);
+    lane?.querySelector('.unit-card')?.classList.add('fallen');
+  });
+  fallenPlayer.forEach(index=>{
+    const lane=$('#player-board').querySelector(`[data-lane="${index}"]`);
+    lane?.querySelector('.unit-card')?.classList.add('fallen');
+  });
+
+  await new Promise(resolve=>setTimeout(resolve,760));
+  flash.innerHTML='';
+  battlefield.classList.remove('turn-active');
+
+  fallenPlayer.forEach(index=>{const name=state.player[index].card.name;state.player[index]=null;state.coins++;state.history.push(`${name} caiu; você ganhou uma moeda lunar.`);});
+  fallenEnemy.forEach(index=>{const name=state.enemy[index].card.name;state.enemy[index]=null;state.enemyCoins++;state.history.push(`${name} caiu; a Corte ganhou uma moeda lunar.`);});
   const details=[];
-  if(fallenEnemy.length) details.push(`${fallenEnemy.length} Court beast${fallenEnemy.length>1?'s':''} fell — you gained ${fallenEnemy.length} coin${fallenEnemy.length>1?'s':''}.`);
-  if(fallenPlayer.length) details.push(`${fallenPlayer.length} of your beast${fallenPlayer.length>1?'s':''} fell — the Court gained ${fallenPlayer.length} coin${fallenPlayer.length>1?'s':''}.`);
-  if(!details.length) details.push('Blows landed, but every beast held its ground.');
+  if(fallenEnemy.length) details.push(`${fallenEnemy.length} animal${fallenEnemy.length>1?'s':''} da Corte caiu${fallenEnemy.length>1?'ram':''} — você ganhou ${fallenEnemy.length} moeda${fallenEnemy.length>1?'s':''}.`);
+  if(fallenPlayer.length) details.push(`${fallenPlayer.length} dos seus animais caiu${fallenPlayer.length>1?'ram':''} — a Corte ganhou ${fallenPlayer.length} moeda${fallenPlayer.length>1?'s':''}.`);
+  if(!details.length) details.push('Os golpes ficaram espalhados, mas todos os animais resistiram.');
   say(details.join(' '));
-  const flash=$('#combat-flash'); flash.innerHTML='<span>✦ The clash ✦</span>'; setTimeout(()=>{flash.innerHTML='';},1250);
+  render();
 }
 function checkWinner() {
   const playerBeasts = countBeasts(state.player);
@@ -211,10 +260,16 @@ function maybeEnemyPurchase() {
 async function endShift() {
   if (state.busy || state.finished) return;
   state.busy=true; state.selected=null; render();
-  await new Promise(resolve=>setTimeout(resolve,420));
+
+  // Tempo deliberado para confirmar ao jogador que a Corte iniciou o turno.
+  await new Promise(resolve=>setTimeout(resolve,650));
   enemyTurn(); render();
-  await new Promise(resolve=>setTimeout(resolve,500));
-  combat(); render();
+  await new Promise(resolve=>setTimeout(resolve,1100));
+
+  await combat();
+
+  // Pequena pausa para que queda e moedas possam ser compreendidos antes do turno acabar.
+  await new Promise(resolve=>setTimeout(resolve,650));
   if (!checkWinner()) {
     state.round++;
     draw(state); draw({hand:state.enemyHand,deck:state.enemyDeck}); maybeEnemyPurchase();
