@@ -21,6 +21,11 @@ for file in index.html app.js styles.css title.css; do
   fi
 done
 
+if [[ -d "$PROJECT_DIR/assets" ]]; then
+  $timeout_cmd -p mkdir -p "$STATIC_DIR/assets"
+  $timeout_cmd -p cp -f "$PROJECT_DIR"/assets/* "$STATIC_DIR/assets/"
+fi
+
 if [[ ! -f "$STATIC_DIR/index.html" ]]; then
   echo "Static build failed: dist/index.html is missing" >&2
   exit 1
