@@ -1,0 +1,341 @@
+const CARDS = [
+  {id:'rabbit',name:'Thistle Rabbit',emoji:'🐇',atk:2,hp:3,ability:'Fleet-footed',kind:'regular',glow:'#bd9c79'},
+  {id:'bird',name:'Dusk Finch',emoji:'🐦',atk:2,hp:2,ability:'Night hunter',kind:'regular',glow:'#82909b'},
+  {id:'squirrel',name:'Penny Squirrel',emoji:'🐿️',atk:1,hp:3,ability:'Quick-footed',kind:'regular',glow:'#d18e5d'}
+];
+const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
+let state;
+let toastTimer;
+const $ = (selector) => document.querySelector(selector);
+
+function makeUnit(cardId) { const card = byId[cardId]; return { uid: `${cardId}-${Math.random().toString(36).slice(2,8)}`, card, hp: card.hp }; }
+function shuffled(items) { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
+function newGame() {
+  state = {
+    round: 1, coins: 0, enemyCoins: 0, selected: null, sacrificing: false, busy: false, finished: false,
+    player: [makeUnit('rabbit'), null, makeUnit('squirrel'), null],
+    enemy: [null, makeUnit('bird'), null, makeUnit('rabbit')],
+    hand: ['rabbit','bird','squirrel','rabbit','squirrel'],
+    deck: shuffled(['rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit']),
+    enemyHand: ['squirrel','rabbit','bird','squirrel','rabbit'],
+    enemyDeck: shuffled(['bird','squirrel','rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit','bird']),
+    market: shuffled(CARDS.map((card) => card.id))[0], log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
+  };
+  render();
+}
+function countBeasts(board) { return board.filter(Boolean).length; }
+function cardInHand(cardId) { return state.hand.includes(cardId); }
+function renderUnit(unit, opponent=false) {
+  if (!unit) return '';
+  const card = unit.card;
+  const directionLabel = 'para frente';
+  return `<div class="unit-card ${opponent?'opponent':''}" style="--glow:${card.glow}" title="${card.name}: ${card.atk} damage, ${unit.hp}/${card.hp} life, attacks ${directionLabel}">
+    <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${unit.hp}</span><span class="attack-direction" aria-label="Ataque ${directionLabel}">↑</span><span class="stat-claw" aria-label="Dano">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
+    <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
+  </div>`;
+}
+function renderBoard(board, opponent=false) {
+  const container = opponent ? $('#enemy-board') : $('#player-board');
+  container.innerHTML = board.map((unit,index) => `<button class="lane ${unit?'occupied':'empty'} ${!opponent && state.selected && !unit && !state.busy && !state.finished?'open-target':''} ${!opponent && state.sacrificing && unit?'sacrificable':''}" data-lane="${index}" ${opponent?'disabled':''} aria-label="${opponent?'Opponent':'Your'} lane ${index+1}${unit?`: ${unit.card.name}, ${unit.hp} life`:': empty'}">
+    <span class="lane-number">0${index+1}</span>${unit?renderUnit(unit,opponent):'<span class="slot-empty">✧</span>'}
+  </button>`).join('');
+  if (!opponent) container.querySelectorAll('.lane').forEach((lane) => lane.addEventListener('click', () => placeSelected(Number(lane.dataset.lane))));
+}
+function renderHand() {
+  $('#player-hand').innerHTML = state.hand.map((id, index) => {
+    const card = byId[id];
+    return `<button class="hand-card ${state.selected===index?'selected':''} ${state.busy||state.finished?'unavailable':''}" data-hand="${index}" style="--glow:${card.glow}" aria-label="${card.name}, ${card.atk} attack, ${card.hp} life, ${card.ability}${state.selected===index?', selected':''}" ${state.busy||state.finished?'disabled':''}>
+      <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">↑</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
+      <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
+    </button>`;
+  }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 2 moedas para adicioná-la à mão.</div>';
+  $('#player-hand').querySelectorAll('.hand-card').forEach((button) => button.addEventListener('click', () => {
+    if (state.sacrificing) { state.selected = null; render(); return; }
+    const index = Number(button.dataset.hand);
+    state.selected = state.selected === index ? null : index;
+    render();
+  }));
+  $('#hand-count').textContent = `(${state.hand.length})`;
+  $('#deck-count').textContent = state.deck.length;
+}
+function renderMarket() {
+  const disabled = state.coins < 2 || state.busy || state.finished;
+  $('#market-items').innerHTML = `<div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn" data-buy ${disabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 2 moedas">◉ 2</button></div>`;
+  $('#market-items').querySelector('[data-buy]').addEventListener('click', purchase);
+}
+function render() {
+  renderBoard(state.enemy, true); renderBoard(state.player, false); renderHand(); renderMarket();
+  $('#coin-count').textContent = state.coins;
+  $('#round-label').textContent = `SHIFT ${String(state.round).padStart(2,'0')}`;
+  $('#enemy-count').textContent = `${countBeasts(state.enemy)} BEAST${countBeasts(state.enemy)===1?'':'S'}`;
+  $('#player-count').textContent = `${countBeasts(state.player)} BEAST${countBeasts(state.player)===1?'':'S'}`;
+  $('#end-turn').disabled = state.busy || state.finished;
+  $('#end-turn').innerHTML = state.finished ? 'The tale is told' : state.busy ? 'The beasts are stirring…' : 'Encerrar turno <span>→</span>';
+  $('#sacrifice-button').disabled = state.busy || state.finished;
+  $('#sacrifice-button').classList.toggle('active', state.sacrificing);
+  $('#sacrifice-button').innerHTML = state.sacrificing ? 'Cancelar <span>×</span>' : 'Sacrificar <span>☠</span>';
+  $('#turn-hint').innerHTML = state.sacrificing
+    ? '<span class="hint-dot"></span> Clique em uma criatura sua para sacrificá-la'
+    : '<span class="hint-dot"></span> Escolha uma carta e depois uma posição vazia';
+}
+function say(message) { state.log.push(message); state.history.push(message); if (state.log.length > 1) state.log = state.log.slice(-1); render(); }
+function showToast(message) { /* sem texto intermediário */ }
+function placeSelected(lane) {
+  if (state.busy || state.finished) return;
+  if (state.sacrificing) {
+    if (!state.player[lane]) { showToast('Selecione uma criatura no tabuleiro.'); return; }
+    state.player[lane] = null;
+    state.coins++;
+    state.sacrificing = false;
+    state.history.push('Você sacrificou uma criatura e ganhou 1 moeda.');
+    checkWinner();
+    render();
+    return;
+  }
+  if (state.player[lane]) { showToast('That lane is already occupied.'); return; }
+  if (state.selected === null || !state.hand[state.selected]) { showToast('Choose a beast from your hand first.'); return; }
+  const [cardId] = state.hand.splice(state.selected, 1);
+  state.player[lane] = makeUnit(cardId); state.selected = null;
+  render();
+}
+function purchase() {
+  if (state.coins < 2 || state.busy || state.finished) return;
+  const purchasedId = state.market;
+  const purchased = byId[purchasedId];
+  state.coins -= 2;
+  state.hand.push(purchasedId);
+  state.market = shuffled(CARDS.map((card) => card.id))[0];
+  state.history.push(`You bought a mystery card: ${purchased.name} joined your hand.`);
+  render();
+}
+function draw(player) {
+  if (player.deck && player.deck.length) {
+    player.hand.push(player.deck.pop());
+  }
+}
+function drawEnemyAfterRound() {
+  draw({ hand: state.enemyHand, deck: state.enemyDeck });
+}
+function targetLane(attacker, lane, otherBoard) {
+  if (otherBoard[lane]) return lane;
+  return null;
+}
+function chooseEnemyPlay() {
+  const open = state.enemy.map((unit,index)=>unit?null:index).filter(index=>index!==null);
+  if (!open.length || !state.enemyHand.length) return null;
+  const cardOrder = state.enemyHand.map((id,index)=>({id,index,card:byId[id]})).sort((a,b)=> (b.card.atk*1.2+b.card.hp*.4)-(a.card.atk*1.2+a.card.hp*.4));
+  let pick = cardOrder[0];
+  const desired = open.map(index=>({index, score:(state.player[index]?4:0)+(state.player[index]?.card.atk||0)*.4+Math.random()})).sort((a,b)=>b.score-a.score)[0].index;
+  return {handIndex:pick.index,lane:desired};
+}
+function enemyTurn() {
+  const choice = chooseEnemyPlay();
+  if (!choice) return;
+  const [id] = state.enemyHand.splice(choice.handIndex,1);
+  state.enemy[choice.lane] = makeUnit(id);
+
+}
+async function combat(attackerSide) {
+  const damage = Array(4).fill(0);
+  const attackers = attackerSide === 'player' ? state.player : state.enemy;
+  const targets = attackerSide === 'player' ? state.enemy : state.player;
+
+  for (let lane = 0; lane < 4; lane++) {
+    const attacker = attackers[lane];
+    if (!attacker) continue;
+    const target = targetLane(attacker, lane, targets);
+    if (target !== null) {
+      damage[target] += attacker.card.atk;
+    } else if (attackerSide === 'player') {
+      state.coins++;
+      const laneNode = $('#enemy-board').querySelector(`[data-lane="${lane}"]`);
+      laneNode?.classList.add('coin-earned');
+    }
+  }
+
+  if (!damage.some(Boolean)) {
+    await new Promise(resolve => setTimeout(resolve, 260));
+    return;
+  }
+
+  const battlefield = $('.battlefield');
+  battlefield.classList.add('turn-active');
+
+  for (let lane = 0; lane < 4; lane++) {
+    if (damage[lane] <= 0) continue;
+
+    if (attackerSide === 'player') {
+      const attackerLane = $('#player-board').querySelector(`[data-lane="${lane}"]`);
+      attackerLane?.querySelector('.unit-card')?.classList.add('attacking');
+      const targetLaneNode = $('#enemy-board').querySelector(`[data-lane="${lane}"]`);
+      targetLaneNode?.querySelector('.unit-card')?.classList.add('hit');
+      targetLaneNode?.insertAdjacentHTML('beforeend', `<span class="damage-pop damage-enemy">−${damage[lane]}</span>`);
+    } else {
+      const attackerLane = $('#enemy-board').querySelector(`[data-lane="${lane}"]`);
+      attackerLane?.querySelector('.unit-card')?.classList.add('attacking');
+      const targetLaneNode = $('#player-board').querySelector(`[data-lane="${lane}"]`);
+      targetLaneNode?.querySelector('.unit-card')?.classList.add('hit');
+      targetLaneNode?.insertAdjacentHTML('beforeend', `<span class="damage-pop damage-player">−${damage[lane]}</span>`);
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 520));
+  }
+
+  const fallen = [];
+  targets.forEach((unit, index) => {
+    if (!unit) return;
+    unit.hp -= damage[index];
+    if (unit.hp <= 0) fallen.push(index);
+  });
+
+  fallen.forEach(index => {
+    const board = attackerSide === 'player' ? '#enemy-board' : '#player-board';
+    const lane = $(board).querySelector(`[data-lane="${index}"]`);
+    lane?.querySelector('.unit-card')?.classList.add('fallen');
+  });
+
+  await new Promise(resolve => setTimeout(resolve, 760));
+  battlefield.classList.remove('turn-active');
+
+  fallen.forEach(index => {
+    if (attackerSide === 'player') {
+      state.enemy[index] = null;
+      state.coins++;
+    } else {
+      state.player[index] = null;
+      state.enemyCoins++;
+    }
+  });
+  render();
+}
+function checkWinner() {
+  const playerBeasts = countBeasts(state.player);
+  const enemyBeasts = countBeasts(state.enemy);
+
+  // A coven is defeated the moment it has no animals on the battlefield.
+  // Cards still in hand or in the deck are not allowed to continue the match.
+  if (playerBeasts > 0 && enemyBeasts > 0) return false;
+
+  state.finished = true;
+  state.selected = null;
+
+  const playerWon = enemyBeasts === 0 && playerBeasts > 0;
+  const enemyWon = playerBeasts === 0 && enemyBeasts > 0;
+  const draw = playerBeasts === 0 && enemyBeasts === 0;
+
+  if (draw) {
+    say('Both covens have gone quiet. The woods call it a draw.');
+    showToast('A draw beneath the moon.');
+  } else if (playerWon) {
+    say('The Hollow Court has no animals left on the field. Your coven claims the moon!');
+    showToast('Victory — the Hollow Court is defeated!');
+  } else if (enemyWon) {
+    say('Your last animal has fallen. The Hollow Court claims the moon.');
+    showToast('Defeat — your coven has fallen.');
+  }
+
+  showMatchResult(playerWon ? 'win' : enemyWon ? 'loss' : 'draw');
+  return true;
+}
+
+function showMatchResult(result) {
+  const dialog = $('#result-dialog');
+  const seal = $('#result-seal');
+  const kicker = $('#result-kicker');
+  const title = $('#result-title');
+  const copy = $('#result-copy');
+
+  dialog.className = `result-dialog result-${result}`;
+  if (result === 'win') {
+    seal.textContent = '✦'; kicker.textContent = 'A FLORESTA CELEBRA';
+    title.textContent = 'Você venceu'; copy.textContent = 'A Corte Oca ficou com zero animais no campo. Seu clã reivindica a lua.';
+  } else if (result === 'loss') {
+    seal.textContent = '☾'; kicker.textContent = 'O CREPÚSCULO FECHA';
+    title.textContent = 'A Corte venceu'; copy.textContent = 'Seu clã ficou sem animais no campo. A noite pertence à Corte Oca.';
+  } else {
+    seal.textContent = '◌'; kicker.textContent = 'AMBOS O SÁBIO';
+    title.textContent = 'Empate'; copy.textContent = 'Os dois clãs caíram ao mesmo tempo. A floresta não escolhe vencedor.';
+  }
+
+  if (!dialog.open) dialog.showModal();
+}
+function maybeEnemyPurchase() {
+  if (state.enemyCoins>=2 && Math.random()<.45) {
+    state.enemyCoins-=2;
+    const id=shuffled(CARDS.map(card=>card.id))[0]; state.enemyDeck.push(id);
+    state.history.push(`The Hollow Court added a ${byId[id].name} to its deck.`);
+  }
+}
+async function endShift() {
+  if (state.busy || state.finished) return;
+  state.busy = true;
+  state.selected = null;
+  render();
+
+  await combat('player');
+  if (checkWinner()) {
+    state.busy = false;
+    render();
+    return;
+  }
+
+  await new Promise(resolve => setTimeout(resolve, 260));
+  enemyTurn();
+  render();
+  await new Promise(resolve => setTimeout(resolve, 420));
+
+  await combat('enemy');
+  if (checkWinner()) {
+    state.busy = false;
+    render();
+    return;
+  }
+
+  await new Promise(resolve => setTimeout(resolve, 260));
+  state.round++;
+  drawEnemyAfterRound();
+  maybeEnemyPurchase();
+  state.busy = false;
+  render();
+}
+$('#end-turn').addEventListener('click',endShift);
+$('#sacrifice-button').addEventListener('click',()=>{
+  if (state.busy || state.finished) return;
+  state.sacrificing = !state.sacrificing;
+  if (state.sacrificing) state.selected = null;
+  render();
+});
+$('#new-game').addEventListener('click',newGame);
+$('#rules-button').addEventListener('click',()=>$('#rules-dialog').showModal());
+$('#close-rules').addEventListener('click',()=>$('#rules-dialog').close());
+$('#okay-rules').addEventListener('click',()=>$('#rules-dialog').close());
+$('#rules-dialog').addEventListener('click',(event)=>{if(event.target===$('#rules-dialog')) $('#rules-dialog').close();});
+$('#play-again').addEventListener('click',()=>{$('#result-dialog').close();newGame();});
+$('#result-dialog').addEventListener('click',(event)=>{if(event.target===$('#result-dialog')) $('#result-dialog').close();});
+
+function showTitleScreen() {
+  $('#title-screen').hidden = false;
+  $('#bestiary-screen').hidden = true;
+  $('#game-shell').hidden = true;
+}
+
+$('#title-play').addEventListener('click',()=>{
+  $('#title-screen').hidden = true;
+  $('#bestiary-screen').hidden = true;
+  $('#game-shell').hidden = false;
+  newGame();
+});
+$('#title-bestiary').addEventListener('click',()=>{
+  $('#title-screen').hidden = true;
+  $('#bestiary-screen').hidden = false;
+});
+$('#bestiary-back').addEventListener('click',showTitleScreen);
+$('#title-exit').addEventListener('click',()=>{
+  try {
+    window.close();
+  } catch (_) {}
+  showTitleScreen();
+});
+
+showTitleScreen();
+newGame();

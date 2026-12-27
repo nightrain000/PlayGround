@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171a17">
+  <title>Hollow & Hearth — uma disputa nas sombras</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23171a17'/%3E%3Cpath d='M32 10l5 17 17 5-17 5-5 17-5-17-17-5 17-5z' fill='%23d4ad65'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="title.css">
+</head>
+<body>
+  <section class="title-screen" id="title-screen" aria-label="Tela inicial">
+    <div class="title-orbit title-orbit-one"></div>
+    <div class="title-orbit title-orbit-two"></div>
+    <div class="title-mark" aria-hidden="true"><span>✦</span></div>
+    <div class="title-copy">
+      <span class="title-kicker">UMA TÁLEIA NAS SOMBRAS</span>
+      <h1>Hollow <i>&</i> Hearth</h1>
+      <p>Envie seus companheiros ao crepúsculo.</p>
+    </div>
+    <nav class="title-menu" aria-label="Menu principal">
+      <button class="title-button title-button-primary" id="title-play" type="button"><span>Jogar</span><b>→</b></button>
+      <button class="title-button" id="title-bestiary" type="button"><span>Bestiário</span><b>♙</b></button>
+      <button class="title-button title-button-quiet" id="title-exit" type="button"><span>Sair</span><b>×</b></button>
+    </nav>
+  </section>
+
+  <section class="bestiary-screen" id="bestiary-screen" aria-label="Bestiário" hidden>
+    <div class="bestiary-header">
+      <div><span class="title-kicker">COMPANHEIROS CONHECIDOS</span><h2>Bestiário</h2></div>
+      <button class="title-button-title-back" id="bestiary-back" type="button">← Voltar</button>
+    </div>
+    <div class="bestiary-grid">
+      <article class="bestiary-card"><div class="bestiary-emoji">🐇</div><span class="tiny-label">ATAQUE FRONTAL</span><h3>Thistle Rabbit</h3><p>2 ataque · 3 vida</p></article>
+      <article class="bestiary-card"><div class="bestiary-emoji">🐦</div><span class="tiny-label">ATAQUE FRONTAL</span><h3>Dusk Finch</h3><p>2 ataque · 2 vida</p></article>
+      <article class="bestiary-card"><div class="bestiary-emoji">🐿️</div><span class="tiny-label">ATAQUE FRONTAL</span><h3>Penny Squirrel</h3><p>1 ataque · 3 vida</p></article>
+    </div>
+  </section>
+
+  <div class="game-shell" id="game-shell" hidden>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Hollow and Hearth página inicial">
+        <span class="brand-mark">✳</span>
+        <span><strong>HOLLOW <i>&</i> HEARTH</strong><small>Uma pequena aposta nas sombras</small></span>
+      </a>
+      <div class="season-tag"><span class="moon">☾</span> O CREPÚSCULO LONGO <span class="season-divider"></span> <span id="round-label">TURNO 01</span></div>
+      <div class="top-actions"><button class="icon-btn" id="rules-button" aria-label="Como jogar" title="Como jogar">i</button><button class="new-game" id="new-game">↻ <span>Novo jogo</span></button></div>
+    </header>
+
+    <main class="layout">
+      <aside class="left-rail">
+        <section class="rail-card intro-card">
+          <div class="tiny-label">UMA TÁLEIA EM FORMAÇÃO</div>
+          <h1>Onde a<br>floresta <em>guarda</em><br>seus segredos.</h1>
+          <p>Envie seus pequenos companheiros ao crepúsculo. O último grupo em pé reivindica a lua.</p>
+          <div class="ornament-rule"><span>✦</span></div>
+          <div class="goal-row"><span class="goal-icon">♜</span><span><b>SEU OBJETIVO</b><small>Sobreviver à Corte Oca</small></span></div>
+        </section>
+        <section class="rail-card market-card">
+          <div class="section-title"><div><span class="tiny-label">COMPANHEIRO À VENDA</span><h2>Mercado lunar</h2></div><span class="bag-icon">♧</span></div>
+          <p class="market-note">Uma carta misteriosa por vez. <b>2 moedas</b>.</p>
+          <div id="market-items" class="market-items"></div>
+          <div class="market-foot"><span>A IDENTIDADE É REVELADA APÓS A COMPRA</span><span class="refresh-icon">☾</span></div>
+        </section>
+      </aside>
+
+      <section class="game-column">
+        <div class="matchbar">
+          <div class="player-identity enemy-identity"><div class="avatar enemy-avatar">♟</div><div><span class="tiny-label">SEU OPONENTE</span><strong>A Corte Oca</strong></div></div>
+          <div class="match-center"><span class="match-line"></span><span class="match-seal">VS</span><span class="match-line"></span></div>
+          <div class="player-identity you-identity"><div class="avatar you-avatar">✿</div><div><span class="tiny-label">SEU CLÃ</span><strong>Você</strong></div><div class="coin-purse"><span>◉</span><b id="coin-count">0</b></div></div>
+        </div>
+
+        <section class="battlefield" aria-label="Campo de batalha">
+          <div class="board-caption enemy-caption"><span class="side-marker">✦</span><span>A CORTE OCA</span><span class="living-count" id="enemy-count">2 BEASTS</span></div>
+          <div class="lanes enemy-lanes" id="enemy-board" aria-label="Quatro posições do oponente"></div>
+          <div class="board-divider"><span>✧</span><span class="divider-text">TERRA DE NINGUÉM</span><span>✧</span></div>
+          <div class="lanes player-lanes" id="player-board" aria-label="Suas quatro posições"></div>
+          <div class="board-caption player-caption"><span class="side-marker">✿</span><span>SEU LADO</span><span class="living-count" id="player-count">2 ANIMAIS</span></div>
+        </section>
+
+        <section class="hand-section">
+          <div class="hand-heading"><div><span class="tiny-label">SEU MENAGERIE DE BOLSO</span><h2>Escolha um companheiro <span id="hand-count">(5)</span></h2></div><div class="turn-hint" id="turn-hint"><span class="hint-dot"></span> Escolha uma carta e depois uma posição vazia</div></div>
+          <div class="hand-row" id="player-hand" aria-label="Cartas na sua mão"></div>
+          <div class="play-controls"><div class="deck-info"><span class="deck-symbol">▤</span><span><b id="deck-count">10</b> cartas na bolsa</span><span class="deck-separator">·</span><span>Jogue um animal por turno</span></div><div class="action-controls"><button class="sacrifice-button" id="sacrifice-button" type="button">Sacrificar <span>☠</span></button><button class="end-turn" id="end-turn">Encerrar turno <span>→</span></button></div></div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="rules-dialog" class="rules-dialog">
+    <button class="dialog-close" id="close-rules" aria-label="Fechar">×</button><span class="tiny-label">GUIA DE CAMPO</span><h2>Como jogar</h2>
+    <div class="rule-list">
+      <p><b>1. Coloque um animal.</b> Escolha uma carta da mão e toque em uma posição vazia do seu lado.</p>
+      <p><b>2. Encerrar turno.</b> A Corte Oca joga, e ambos os lados atacam. Ataques normais miram a frente. Caçadores diagonais miram vizinhos apenas quando necessário.</p>
+      <p><b>3. Compre uma carta.</b> Derrote uma criatura ou ataque uma lane vazia para ganhar 1 moeda. Sacrifique uma criatura sua pelo mesmo valor. Com 2 moedas, compre uma carta misteriosa do Mercado Lunar.</p>
+      <p><b>4. Seja o último em pé.</b> Quando um clã fica com zero animais no campo, a disputa termina imediatamente.</p>
+    </div><button class="dialog-okay" id="okay-rules">Voltar à floresta</button>
+  </dialog>
+
+  <dialog id="result-dialog" class="result-dialog" aria-labelledby="result-title">
+    <div class="result-rays"></div>
+    <div class="result-seal" id="result-seal">✦</div>
+    <span class="tiny-label" id="result-kicker">A TÁLEIA ESTÁ CONTADA</span>
+    <h2 id="result-title">Vitória</h2>
+    <p id="result-copy">A Corte Oca não tem mais animais no campo.</p>
+    <button class="dialog-okay" id="play-again">Jogar novamente</button>
+  </dialog>
+  <div class="toast" id="toast" role="status"></div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
