@@ -47,7 +47,7 @@ function renderHand() {
       <span class="card-halo"></span><span class="card-suit">✦</span><span class="card-cost">${card.kind==='diagonal'?'↗':'✧'}</span><span class="card-art">${card.emoji}</span>
       <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span><span class="card-stats"><span class="stat-claw">⚔ ${card.atk}</span><span class="stat-heart">♥ ${card.hp}</span></span></span>
     </button>`;
-  }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta aleatória por 2 moedas; ela entra no baralho.</div>';
+  }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 2 moedas; ela entra no baralho.</div>';
   $('#player-hand').querySelectorAll('.hand-card').forEach((button) => button.addEventListener('click', () => {
     const index = Number(button.dataset.hand);
     state.selected = state.selected === index ? null : index;
@@ -57,9 +57,8 @@ function renderHand() {
   $('#deck-count').textContent = state.deck.length;
 }
 function renderMarket() {
-  const card = byId[state.market];
   const disabled = state.coins < 2 || state.busy || state.finished;
-  $('#market-items').innerHTML = `<div class="market-item"><span class="market-art" style="--glow:${card.glow}">${card.emoji}</span><span><span class="market-name">${card.name}</span><span class="market-stats">⚔ ${card.atk} &nbsp; ♥ ${card.hp}${card.kind==='diagonal'?' · ↗':''}</span></span><button class="buy-btn" data-buy ${disabled?'disabled':''} aria-label="Comprar ${card.name} por 2 moedas">◉ 2</button></div>`;
+  $('#market-items').innerHTML = `<div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn" data-buy ${disabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 2 moedas">◉ 2</button></div>`;
   $('#market-items').querySelector('[data-buy]').addEventListener('click', purchase);
 }
 function render() {
@@ -83,13 +82,22 @@ function placeSelected(lane) {
 }
 function purchase() {
   if (state.coins < 2 || state.busy || state.finished) return;
+  const purchasedId = state.market;
+  const purchased = byId[purchasedId];
   state.coins -= 2;
-  state.deck.push(state.market);
+  state.deck.push(purchasedId);
   state.market = shuffled(CARDS.map((card) => card.id))[0];
+  state.history.push(`You bought a mystery card: ${purchased.name} joined your deck.`);
   render();
 }
 function draw(player) {
-  while (player.hand.length < 5 && player.deck.length) player.hand.push(player.deck.pop());
+  if (player.deck && player.deck.length) {
+    player.hand.push(player.deck.pop());
+  }
+}
+function rewardAfterRound() {
+  draw(state);
+  draw({ hand: state.enemyHand, deck: state.enemyDeck });
 }
 function targetLane(attacker, lane, otherBoard) {
   if (otherBoard[lane]) return lane;
@@ -266,8 +274,7 @@ async function endShift() {
 
   await new Promise(resolve => setTimeout(resolve, 260));
   state.round++;
-  draw(state);
-  draw({ hand: state.enemyHand, deck: state.enemyDeck });
+  rewardAfterRound();
   maybeEnemyPurchase();
   state.busy = false;
   render();
