@@ -4,6 +4,10 @@ const CARDS = [
   {id:'squirrel',name:'Penny Squirrel',emoji:'🐿️',atk:1,hp:3,ability:'Quick-footed',kind:'regular',glow:'#d18e5d'}
 ];
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
+const BIOMES = [
+  'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
+  'Montanhas de Gelo', 'Oceano', 'Fundondo Oceano', 'Abismo'
+];
 let state;
 let toastTimer;
 const $ = (selector) => document.querySelector(selector);
@@ -12,7 +16,7 @@ function makeUnit(cardId) { const card = byId[cardId]; return { uid: `${cardId}-
 function shuffled(items) { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
 function newGame() {
   state = {
-    round: 1, coins: 0, enemyCoins: 0, selected: null, sacrificing: false, busy: false, finished: false,
+    round: 1, phase: 1, wave: 1, coins: 0, enemyCoins: 0, selected: null, sacrificing: false, busy: false, finished: false,
     player: [makeUnit('rabbit'), null, makeUnit('squirrel'), null],
     enemy: [null, makeUnit('bird'), null, makeUnit('rabbit')],
     hand: ['rabbit','bird','squirrel','rabbit','squirrel'],
@@ -66,7 +70,17 @@ function renderMarket() {
 function render() {
   renderBoard(state.enemy, true); renderBoard(state.player, false); renderHand(); renderMarket();
   $('#coin-count').textContent = state.coins;
-  $('#round-label').textContent = `SHIFT ${String(state.round).padStart(2,'0')}`;
+  const biomeIndex = Math.floor((state.phase - 1) / 10);
+  const biome = BIOMES[Math.min(biomeIndex, BIOMES.length - 1)].toLocaleUpperCase('pt-BR');
+  $('#biome-label').textContent = biome;
+  $('#biome-title').textContent = BIOMES[Math.min(biomeIndex, BIOMES.length - 1)];
+  $('#phase-kicker').textContent = `FASE ${String(state.phase).padStart(2,'0')}`;
+  $('#phase-wave-label').textContent = state.phase % 10 === 0
+    ? `FASE ${String(state.phase).padStart(2,'0')} · CHEFE`
+    : `FASE ${String(state.phase).padStart(2,'0')} · ONDA ${state.wave}/3`;
+  $('#wave-kicker').textContent = state.phase % 10 === 0
+    ? 'CHEFE · 1 CARTA CONTRA SEU DECK'
+    : `ONDA ${state.wave} DE 3`;
   $('#enemy-count').textContent = `${countBeasts(state.enemy)} BEAST${countBeasts(state.enemy)===1?'':'S'}`;
   $('#player-count').textContent = `${countBeasts(state.player)} BEAST${countBeasts(state.player)===1?'':'S'}`;
   $('#end-turn').disabled = state.busy || state.finished;
@@ -232,6 +246,10 @@ function checkWinner() {
   } else if (enemyWon) {
     say('Your last animal has fallen. The Hollow Court claims the moon.');
     showToast('Defeat — your coven has fallen.');
+  }
+
+  if (playerWon) {
+    state.finished = false;
   }
 
   showMatchResult(playerWon ? 'win' : enemyWon ? 'loss' : 'draw');
