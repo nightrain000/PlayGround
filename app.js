@@ -28,11 +28,10 @@ function cardInHand(cardId) { return state.hand.includes(cardId); }
 function renderUnit(unit, opponent=false) {
   if (!unit) return '';
   const card = unit.card;
-  const direction = card.kind === 'diagonal' ? '↗' : '↑';
-  const directionLabel = card.kind === 'diagonal' ? 'diagonal direita' : 'para frente';
+  const directionLabel = 'para frente';
   return `<div class="unit-card ${opponent?'opponent':''}" style="--glow:${card.glow}" title="${card.name}: ${card.atk} damage, ${unit.hp}/${card.hp} life, attacks ${directionLabel}">
-    <div class="unit-glow"></div><div class="unit-art">${card.emoji}</div>
-    <div class="unit-meta"><span class="unit-name">${card.name}</span><span class="unit-numbers"><span class="unit-hp" aria-label="Vida">♥ ${unit.hp}</span><span class="attack-direction" aria-label="Ataque ${directionLabel}">${direction}</span><span class="unit-atk" aria-label="Dano">⚔ ${card.atk}</span></span></div>
+    <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${unit.hp}</span><span class="attack-direction" aria-label="Ataque ${directionLabel}">↑</span><span class="stat-claw" aria-label="Dano">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
+    <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
   </div>`;
 }
 function renderBoard(board, opponent=false) {
@@ -46,7 +45,7 @@ function renderHand() {
   $('#player-hand').innerHTML = state.hand.map((id, index) => {
     const card = byId[id];
     return `<button class="hand-card ${state.selected===index?'selected':''} ${state.busy||state.finished?'unavailable':''}" data-hand="${index}" style="--glow:${card.glow}" aria-label="${card.name}, ${card.atk} attack, ${card.hp} life, ${card.ability}${state.selected===index?', selected':''}" ${state.busy||state.finished?'disabled':''}>
-      <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">${card.kind==='diagonal'?'↗':'↑'}</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
+      <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">↑</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
       <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
     </button>`;
   }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 2 moedas para adicioná-la à mão.</div>';
@@ -119,11 +118,7 @@ function drawEnemyAfterRound() {
 }
 function targetLane(attacker, lane, otherBoard) {
   if (otherBoard[lane]) return lane;
-  if (attacker.card.kind !== 'diagonal') return null;
-  const neighbors = [lane - 1, lane + 1].filter(index => index >= 0 && index < 4 && otherBoard[index]);
-  if (!neighbors.length) return null;
-  neighbors.sort((a,b) => otherBoard[a].hp - otherBoard[b].hp);
-  return neighbors[0];
+  return null;
 }
 function chooseEnemyPlay() {
   const open = state.enemy.map((unit,index)=>unit?null:index).filter(index=>index!==null);
