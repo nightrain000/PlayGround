@@ -3,11 +3,11 @@ const CARDS = [
   {id:'bird',name:'Dusk Finch',emoji:'🐦',atk:2,hp:2,ability:'Night hunter',kind:'regular',glow:'#82909b'},
   {id:'squirrel',name:'Penny Squirrel',emoji:'🐿️',atk:1,hp:3,ability:'Quick-footed',kind:'regular',glow:'#d18e5d'}
 ];
-const PLAIN_BOSS = {id:'plain-horse',name:'Cavalo da Planície',emoji:'🐴',atk:3,hp:20,ability:'Busca segurança',kind:'boss',glow:'#c5a86d'};
+const PLAIN_BOSS = {id:'plain-horse',name:'Cavalo da Planície',emoji:'🐴',atk:3,hp:20,ability:'Ataca a menor vida',kind:'boss',glow:'#c5a86d'};
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
 const BIOMES = [
   'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
-  'Montanhas de Gelo', 'Oceano', 'Fundondo Oceano', 'Abismo'
+  'Montanhas de Gelo', 'Oceano', 'Profundo Oceano', 'Abismo'
 ];
 let state;
 let toastTimer;
@@ -18,7 +18,7 @@ function makeBoss() { return { uid:`plain-horse-${Math.random().toString(36).sli
 function shuffled(items) { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
 function newGame() {
   state = {
-    round: 1, phase: 1, wave: 1, coins: 0, enemyCoins: 0, selected: null, sacrificing: false, busy: false, finished: false,
+    round: 1, phase: 1, wave: 1, coins: 0, enemyCoins: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
     player: [makeUnit('rabbit'), null, makeUnit('squirrel'), null],
     enemy: [null, makeUnit('bird'), null, makeUnit('rabbit')],
     hand: ['rabbit','bird','squirrel','rabbit','squirrel'],
@@ -27,6 +27,7 @@ function newGame() {
     enemyDeck: shuffled(['bird','squirrel','rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit','bird']),
     market: shuffled(CARDS.map((card) => card.id))[0], log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
   };
+  setupEncounter();
   render();
 }
 function countBeasts(board) { return board.filter(Boolean).length; }
@@ -70,13 +71,12 @@ function renderMarket() {
   $('#market-items').querySelector('[data-buy]').addEventListener('click', purchase);
 }
 function setupEncounter() {
-  state.player = [null, null, null, null];
   state.enemy = [null, null, null, null];
-  state.playerHandBackup = state.hand;
   if (state.phase % 10 === 0) {
     state.enemy[1] = makeBoss();
   } else {
-    const enemyCount = Math.min(1 + Math.floor((state.wave - 1) / 1), 4);
+    const phaseDifficulty = Math.floor((state.phase - 1) / 3);
+    const enemyCount = Math.min(1 + phaseDifficulty + state.wave - 1, 4);
     const open = [0,1,2,3];
     for (let i = 0; i < enemyCount; i++) {
       const lane = open.splice(Math.floor(Math.random() * open.length), 1)[0];
@@ -273,7 +273,10 @@ async function combat(attackerSide) {
 function advanceEncounter() {
   if (state.phase % 10 === 0) {
     if (state.phase >= 90) {
+      state.transitioning = false;
+      state.busy = false;
       state.finished = true;
+      render();
       showMatchResult('win');
       return;
     }
@@ -288,6 +291,7 @@ function advanceEncounter() {
   state.round = 1;
   state.selected = null;
   state.sacrificing = false;
+  state.transitioning = false;
   state.busy = false;
   setupEncounter();
   say(state.phase % 10 === 0
@@ -314,6 +318,8 @@ function checkWinner() {
 
   if (playerWon) {
     state.finished = false;
+    state.transitioning = true;
+    state.busy = true;
     window.setTimeout(advanceEncounter, 500);
     return true;
   }
@@ -329,13 +335,13 @@ function showMatchResult(result) {
 
   dialog.className = `result-dialog result-${result}`;
   if (result === 'win') {
-    seal.textContent = '✦'; kicker.textContent = 'A FLORESTA CELEBRA';
-    title.textContent = 'Você venceu'; copy.textContent = 'A Corte Oca ficou com zero animais no campo. Seu clã reivindica a lua.';
+    seal.textContent = '✦'; kicker.textContent = 'CAMPANHA CONCLUÍDA';
+    title.textContent = 'Você venceu'; copy.textContent = 'Você derrotou o chefe final e concluiu as 90 fases da campanha. Todos os biomas foram atravessados.';
   } else if (result === 'loss') {
     seal.textContent = '☾'; kicker.textContent = 'O CREPÚSCULO FECHA';
     title.textContent = 'A Corte venceu'; copy.textContent = 'Seu clã ficou sem animais no campo. A noite pertence à Corte Oca.';
   } else {
-    seal.textContent = '◌'; kicker.textContent = 'AMBOS O SÁBIO';
+    seal.textContent = '◌'; kicker.textContent = 'QUEDA COMPARTILHADA';
     title.textContent = 'Empate'; copy.textContent = 'Os dois clãs caíram ao mesmo tempo. A floresta não escolhe vencedor.';
   }
 
@@ -356,7 +362,7 @@ async function endShift() {
 
   await combat('player');
   if (checkWinner()) {
-    state.busy = false;
+    if (!state.transitioning) state.busy = false;
     render();
     return;
   }
@@ -368,13 +374,14 @@ async function endShift() {
 
   await combat('enemy');
   if (checkWinner()) {
-    state.busy = false;
+    if (!state.transitioning) state.busy = false;
     render();
     return;
   }
 
   await new Promise(resolve => setTimeout(resolve, 260));
   state.round++;
+  draw(state);
   drawEnemyAfterRound();
   maybeEnemyPurchase();
   state.busy = false;
