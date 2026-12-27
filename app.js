@@ -96,7 +96,9 @@ function draw(player) {
   }
 }
 function rewardAfterRound() {
-  draw(state);
+  const rewardedId = shuffled(CARDS.map((card) => card.id))[0];
+  state.hand.push(rewardedId);
+  state.history.push(`You received a ${byId[rewardedId].name} after the round.`);
   draw({ hand: state.enemyHand, deck: state.enemyDeck });
 }
 function targetLane(attacker, lane, otherBoard) {
