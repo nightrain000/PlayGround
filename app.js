@@ -3,6 +3,7 @@ const CARDS = [
   {id:'bird',name:'Dusk Finch',emoji:'🐦',atk:2,hp:2,ability:'Night hunter',kind:'regular',glow:'#82909b'},
   {id:'squirrel',name:'Penny Squirrel',emoji:'🐿️',atk:1,hp:3,ability:'Quick-footed',kind:'regular',glow:'#d18e5d'}
 ];
+const PLAIN_BOSS = {id:'plain-horse',name:'Cavalo da Planície',emoji:'🐴',atk:3,hp:20,ability:'Busca segurança',kind:'boss',glow:'#c5a86d'};
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
 const BIOMES = [
   'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
@@ -13,6 +14,7 @@ let toastTimer;
 const $ = (selector) => document.querySelector(selector);
 
 function makeUnit(cardId) { const card = byId[cardId]; return { uid: `${cardId}-${Math.random().toString(36).slice(2,8)}`, card, hp: card.hp }; }
+function makeBoss() { return { uid:`plain-horse-${Math.random().toString(36).slice(2,8)}`, card:PLAIN_BOSS, hp:PLAIN_BOSS.hp }; }
 function shuffled(items) { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
 function newGame() {
   state = {
@@ -67,6 +69,22 @@ function renderMarket() {
   $('#market-items').innerHTML = `<div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn" data-buy ${disabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 2 moedas">◉ 2</button></div>`;
   $('#market-items').querySelector('[data-buy]').addEventListener('click', purchase);
 }
+function setupEncounter() {
+  state.player = [null, null, null, null];
+  state.enemy = [null, null, null, null];
+  state.playerHandBackup = state.hand;
+  if (state.phase % 10 === 0) {
+    state.enemy[1] = makeBoss();
+  } else {
+    const enemyCount = Math.min(1 + Math.floor((state.wave - 1) / 1), 4);
+    const open = [0,1,2,3];
+    for (let i = 0; i < enemyCount; i++) {
+      const lane = open.splice(Math.floor(Math.random() * open.length), 1)[0];
+      state.enemy[lane] = makeUnit(shuffled(CARDS.map(card => card.id))[0]);
+    }
+  }
+}
+
 function render() {
   renderBoard(state.enemy, true); renderBoard(state.player, false); renderHand(); renderMarket();
   $('#coin-count').textContent = state.coins;
@@ -142,12 +160,42 @@ function chooseEnemyPlay() {
   const desired = open.map(index=>({index, score:(state.player[index]?4:0)+(state.player[index]?.card.atk||0)*.4+Math.random()})).sort((a,b)=>b.score-a.score)[0].index;
   return {handIndex:pick.index,lane:desired};
 }
+function bossTurn() {
+  const bossLane = state.enemy.findIndex(unit => unit?.card.id === 'plain-horse');
+  if (bossLane < 0) return;
+
+  const boss = state.enemy[bossLane];
+  const targets = state.player
+    .map((unit, lane) => unit ? {unit, lane, hp: unit.hp} : null)
+    .filter(Boolean)
+    .sort((a,b) => a.hp - b.hp);
+
+  if (targets.length) {
+    const safestLane = targets[0].lane;
+    if (safestLane !== bossLane && !state.enemy[safestLane]) {
+      state.enemy[bossLane] = null;
+      state.enemy[safestLane] = boss;
+    }
+  } else {
+    const open = state.enemy.map((unit, lane) => unit ? null : lane).filter(lane => lane !== null);
+    if (open.length) {
+      const lateral = open.map(lane => ({lane, distance: Math.abs(lane - bossLane)}))
+        .sort((a,b) => b.distance - a.distance)[0].lane;
+      state.enemy[bossLane] = null;
+      state.enemy[lateral] = boss;
+    }
+  }
+}
+
 function enemyTurn() {
+  if (state.phase % 10 === 0) {
+    bossTurn();
+    return;
+  }
   const choice = chooseEnemyPlay();
   if (!choice) return;
   const [id] = state.enemyHand.splice(choice.handIndex,1);
   state.enemy[choice.lane] = makeUnit(id);
-
 }
 async function combat(attackerSide) {
   const damage = Array(4).fill(0);
@@ -222,38 +270,54 @@ async function combat(attackerSide) {
   });
   render();
 }
+function advanceEncounter() {
+  if (state.phase % 10 === 0) {
+    if (state.phase >= 90) {
+      state.finished = true;
+      showMatchResult('win');
+      return;
+    }
+    state.phase++;
+  } else if (state.wave < 3) {
+    state.wave++;
+  } else {
+    state.phase++;
+    state.wave = 1;
+  }
+
+  state.round = 1;
+  state.selected = null;
+  state.sacrificing = false;
+  state.busy = false;
+  setupEncounter();
+  say(state.phase % 10 === 0
+    ? 'Um chefe entrou no campo. Derrote-o para avançar ao próximo bioma.'
+    : `Você avançou para a fase ${state.phase}, onda ${state.wave}.`);
+  render();
+}
+
 function checkWinner() {
   const playerBeasts = countBeasts(state.player);
   const enemyBeasts = countBeasts(state.enemy);
-
-  // A coven is defeated the moment it has no animals on the battlefield.
-  // Cards still in hand or in the deck are not allowed to continue the match.
   if (playerBeasts > 0 && enemyBeasts > 0) return false;
 
-  state.finished = true;
   state.selected = null;
-
   const playerWon = enemyBeasts === 0 && playerBeasts > 0;
   const enemyWon = playerBeasts === 0 && enemyBeasts > 0;
   const draw = playerBeasts === 0 && enemyBeasts === 0;
 
-  if (draw) {
-    say('Both covens have gone quiet. The woods call it a draw.');
-    showToast('A draw beneath the moon.');
-  } else if (playerWon) {
-    say('The Hollow Court has no animals left on the field. Your coven claims the moon!');
-    showToast('Victory — the Hollow Court is defeated!');
-  } else if (enemyWon) {
-    say('Your last animal has fallen. The Hollow Court claims the moon.');
-    showToast('Defeat — your coven has fallen.');
+  if (enemyWon || draw) {
+    state.finished = true;
+    showMatchResult(enemyWon ? 'loss' : 'draw');
+    return true;
   }
 
   if (playerWon) {
     state.finished = false;
+    window.setTimeout(advanceEncounter, 500);
+    return true;
   }
-
-  showMatchResult(playerWon ? 'win' : enemyWon ? 'loss' : 'draw');
-  return true;
+  return false;
 }
 
 function showMatchResult(result) {
