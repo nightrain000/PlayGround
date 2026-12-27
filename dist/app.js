@@ -137,7 +137,6 @@ function placeSelected(lane) {
     state.coins++;
     state.sacrificing = false;
     state.history.push('Você sacrificou uma criatura e ganhou 1 moeda.');
-    checkWinner();
     render();
     return;
   }
@@ -326,29 +325,26 @@ function advanceEncounter() {
   render();
 }
 
-function checkWinner() {
+function checkWinner(turnPhase = 'turn-end') {
   const playerBeasts = countBeasts(state.player);
   const enemyBeasts = countBeasts(state.enemy);
-  if (playerBeasts > 0 && enemyBeasts > 0) return false;
 
-  state.selected = null;
-  const playerWon = enemyBeasts === 0 && playerBeasts > 0;
-  const enemyWon = playerBeasts === 0 && enemyBeasts > 0;
-  const draw = playerBeasts === 0 && enemyBeasts === 0;
-
-  if (enemyWon || draw) {
-    state.finished = true;
-    showMatchResult(enemyWon ? 'loss' : 'draw');
-    return true;
-  }
-
-  if (playerWon) {
+  if (enemyBeasts === 0) {
+    state.selected = null;
     state.finished = false;
     state.transitioning = true;
     state.busy = true;
     window.setTimeout(advanceEncounter, 500);
     return true;
   }
+
+  if (turnPhase === 'turn-end' && playerBeasts === 0) {
+    state.selected = null;
+    state.finished = true;
+    showMatchResult('loss');
+    return true;
+  }
+
   return false;
 }
 
@@ -387,7 +383,7 @@ async function endShift() {
   render();
 
   await combat('player');
-  if (checkWinner()) {
+  if (checkWinner('player-combat')) {
     if (!state.transitioning) state.busy = false;
     render();
     return;
@@ -399,7 +395,7 @@ async function endShift() {
   await new Promise(resolve => setTimeout(resolve, 420));
 
   await combat('enemy');
-  if (checkWinner()) {
+  if (checkWinner('turn-end')) {
     if (!state.transitioning) state.busy = false;
     render();
     return;
