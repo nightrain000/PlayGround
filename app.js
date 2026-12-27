@@ -325,27 +325,24 @@ function advanceEncounter() {
   render();
 }
 
-function checkWinner(turnPhase = 'turn-end') {
-  const playerBeasts = countBeasts(state.player);
-  const enemyBeasts = countBeasts(state.enemy);
+function checkWinner() {
+  if (countBeasts(state.enemy) > 0) return false;
 
-  if (enemyBeasts === 0) {
-    state.selected = null;
-    state.finished = false;
-    state.transitioning = true;
-    state.busy = true;
-    window.setTimeout(advanceEncounter, 500);
-    return true;
-  }
+  state.selected = null;
+  state.finished = false;
+  state.transitioning = true;
+  state.busy = true;
+  window.setTimeout(advanceEncounter, 500);
+  return true;
+}
+function checkPlayerTurnEnd() {
+  if (countBeasts(state.player) > 0) return false;
 
-  if (turnPhase === 'turn-end' && playerBeasts === 0) {
-    state.selected = null;
-    state.finished = true;
-    showMatchResult('loss');
-    return true;
-  }
-
-  return false;
+  state.selected = null;
+  state.finished = true;
+  showMatchResult('loss');
+  render();
+  return true;
 }
 
 function showMatchResult(result) {
@@ -378,12 +375,13 @@ function maybeEnemyPurchase() {
 }
 async function endShift() {
   if (state.busy || state.finished) return;
+  if (checkPlayerTurnEnd()) return;
   state.busy = true;
   state.selected = null;
   render();
 
   await combat('player');
-  if (checkWinner('player-combat')) {
+  if (checkWinner()) {
     if (!state.transitioning) state.busy = false;
     render();
     return;
@@ -395,11 +393,6 @@ async function endShift() {
   await new Promise(resolve => setTimeout(resolve, 420));
 
   await combat('enemy');
-  if (checkWinner('turn-end')) {
-    if (!state.transitioning) state.busy = false;
-    render();
-    return;
-  }
 
   await new Promise(resolve => setTimeout(resolve, 260));
   state.round++;
