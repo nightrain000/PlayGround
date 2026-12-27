@@ -1,10 +1,9 @@
 const CARDS = [
-  {id:'rabbit',name:'Thistle Rabbit',emoji:'🐇',art:'assets/thistle-rabbit.svg',atk:2,hp:3,ability:'Fleet-footed',kind:'regular',glow:'#bd9c79'},
-  {id:'bird',name:'Dusk Finch',emoji:'🐦',art:'assets/dusk-finch.svg',atk:2,hp:2,ability:'Night hunter',kind:'regular',glow:'#82909b'},
-  {id:'squirrel',name:'Penny Squirrel',emoji:'🐿️',art:'assets/penny-squirrel.svg',atk:1,hp:3,ability:'Quick-footed',kind:'regular',glow:'#d18e5d'}
+  {id:'rabbit',name:'Thistle Rabbit',emoji:'🐇',atk:2,hp:3,ability:'Fleet-footed',kind:'regular',glow:'#bd9c79'},
+  {id:'bird',name:'Dusk Finch',emoji:'🐦',atk:2,hp:2,ability:'Night hunter',kind:'regular',glow:'#82909b'},
+  {id:'squirrel',name:'Penny Squirrel',emoji:'🐿️',atk:1,hp:3,ability:'Quick-footed',kind:'regular',glow:'#d18e5d'}
 ];
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
-function cardArtwork(card) { return card.art ? `<img src="${card.art}" alt="" aria-hidden="true">` : card.emoji; }
 let state;
 let toastTimer;
 const $ = (selector) => document.querySelector(selector);
@@ -31,7 +30,7 @@ function renderUnit(unit, opponent=false) {
   const card = unit.card;
   const directionLabel = 'para frente';
   return `<div class="unit-card ${opponent?'opponent':''}" style="--glow:${card.glow}" title="${card.name}: ${card.atk} damage, ${unit.hp}/${card.hp} life, attacks ${directionLabel}">
-    <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${unit.hp}</span><span class="attack-direction" aria-label="Ataque ${directionLabel}">↑</span><span class="stat-claw" aria-label="Dano">⚔ ${card.atk}</span></span><span class="card-art">${cardArtwork(card)}</span>
+    <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${unit.hp}</span><span class="attack-direction" aria-label="Ataque ${directionLabel}">↑</span><span class="stat-claw" aria-label="Dano">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
     <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
   </div>`;
 }
@@ -46,7 +45,7 @@ function renderHand() {
   $('#player-hand').innerHTML = state.hand.map((id, index) => {
     const card = byId[id];
     return `<button class="hand-card ${state.selected===index?'selected':''} ${state.busy||state.finished?'unavailable':''}" data-hand="${index}" style="--glow:${card.glow}" aria-label="${card.name}, ${card.atk} attack, ${card.hp} life, ${card.ability}${state.selected===index?', selected':''}" ${state.busy||state.finished?'disabled':''}>
-      <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">↑</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${cardArtwork(card)}</span>
+      <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">↑</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
       <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
     </button>`;
   }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 2 moedas para adicioná-la à mão.</div>';
