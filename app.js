@@ -315,4 +315,30 @@ $('#okay-rules').addEventListener('click',()=>$('#rules-dialog').close());
 $('#rules-dialog').addEventListener('click',(event)=>{if(event.target===$('#rules-dialog')) $('#rules-dialog').close();});
 $('#play-again').addEventListener('click',()=>{$('#result-dialog').close();newGame();});
 $('#result-dialog').addEventListener('click',(event)=>{if(event.target===$('#result-dialog')) $('#result-dialog').close();});
+
+function showTitleScreen() {
+  $('#title-screen').hidden = false;
+  $('#bestiary-screen').hidden = true;
+  $('#game-shell').hidden = true;
+}
+
+$('#title-play').addEventListener('click',()=>{
+  $('#title-screen').hidden = true;
+  $('#bestiary-screen').hidden = true;
+  $('#game-shell').hidden = false;
+  newGame();
+});
+$('#title-bestiary').addEventListener('click',()=>{
+  $('#title-screen').hidden = true;
+  $('#bestiary-screen').hidden = false;
+});
+$('#bestiary-back').addEventListener('click',showTitleScreen);
+$('#title-exit').addEventListener('click',()=>{
+  try {
+    window.close();
+  } catch (_) {}
+  showTitleScreen();
+});
+
+showTitleScreen();
 newGame();

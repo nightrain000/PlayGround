@@ -10,8 +10,38 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="title.css">
 </head>
 <body>
+  <section class="title-screen" id="title-screen" aria-label="Tela inicial">
+    <div class="title-orbit title-orbit-one"></div>
+    <div class="title-orbit title-orbit-two"></div>
+    <div class="title-mark" aria-hidden="true"><span>✦</span></div>
+    <div class="title-copy">
+      <span class="title-kicker">UMA TÁLEIA NAS SOMBRAS</span>
+      <h1>Hollow <i>&</i> Hearth</h1>
+      <p>Envie seus companheiros ao crepúsculo.</p>
+    </div>
+    <nav class="title-menu" aria-label="Menu principal">
+      <button class="title-button title-button-primary" id="title-play" type="button"><span>Jogar</span><b>→</b></button>
+      <button class="title-button" id="title-bestiary" type="button"><span>Bestiário</span><b>♙</b></button>
+      <button class="title-button title-button-quiet" id="title-exit" type="button"><span>Sair</span><b>×</b></button>
+    </nav>
+  </section>
+
+  <section class="bestiary-screen" id="bestiary-screen" aria-label="Bestiário" hidden>
+    <div class="bestiary-header">
+      <div><span class="title-kicker">COMPANHEIROS CONHECIDOS</span><h2>Bestiário</h2></div>
+      <button class="title-button-title-back" id="bestiary-back" type="button">← Voltar</button>
+    </div>
+    <div class="bestiary-grid">
+      <article class="bestiary-card"><div class="bestiary-emoji">🐇</div><span class="tiny-label">REGULAR</span><h3>Thistle Rabbit</h3><p>2 ataque · 3 vida</p></article>
+      <article class="bestiary-card"><div class="bestiary-emoji">🐦</div><span class="tiny-label">CAÇADOR DIAGONAL</span><h3>Dusk Finch</h3><p>2 ataque · 2 vida</p></article>
+      <article class="bestiary-card"><div class="bestiary-emoji">🐿️</div><span class="tiny-label">REGULAR</span><h3>Penny Squirrel</h3><p>1 ataque · 3 vida</p></article>
+    </div>
+  </section>
+
+  <div class="game-shell" id="game-shell" hidden>
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="#" aria-label="Hollow and Hearth página inicial">
@@ -82,6 +112,7 @@
     <button class="dialog-okay" id="play-again">Jogar novamente</button>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
+  </div>
   <script src="app.js"></script>
 </body>
 </html>
