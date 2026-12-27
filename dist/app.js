@@ -3,7 +3,7 @@ const CARDS = [
   {id:'bird',name:'Dusk Finch',emoji:'🐦',atk:2,hp:2,ability:'Night hunter',kind:'regular',glow:'#82909b'},
   {id:'squirrel',name:'Penny Squirrel',emoji:'🐿️',atk:1,hp:3,ability:'Quick-footed',kind:'regular',glow:'#d18e5d'}
 ];
-const PLAIN_BOSS = {id:'plain-horse',name:'Cavalo da Planície',emoji:'🐴',atk:3,hp:20,ability:'Ataca a menor vida',kind:'boss',glow:'#c5a86d'};
+const PLAIN_BOSS = {id:'plain-horse',name:'Cavalo da Planície',emoji:'🐴',atk:3,hp:30,ability:'Ataca a menor vida',kind:'boss',glow:'#c5a86d'};
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
 const BIOMES = [
   'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
@@ -18,7 +18,7 @@ function makeBoss() { return { uid:`plain-horse-${Math.random().toString(36).sli
 function shuffled(items) { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
 function newGame() {
   state = {
-    round: 1, phase: 1, wave: 1, coins: 0, enemyCoins: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
+    round: 1, phase: 1, coins: 0, enemyCoins: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
     player: [makeUnit('rabbit'), null, makeUnit('squirrel'), null],
     enemy: [null, makeUnit('bird'), null, makeUnit('rabbit')],
     hand: ['rabbit','bird','squirrel','rabbit','squirrel'],
@@ -76,7 +76,7 @@ function setupEncounter() {
     state.enemy[1] = makeBoss();
   } else {
     const phaseDifficulty = Math.floor((state.phase - 1) / 3);
-    const enemyCount = Math.min(1 + phaseDifficulty + state.wave - 1, 4);
+    const enemyCount = Math.min(1 + phaseDifficulty, 4);
     const open = [0,1,2,3];
     for (let i = 0; i < enemyCount; i++) {
       const lane = open.splice(Math.floor(Math.random() * open.length), 1)[0];
@@ -95,10 +95,10 @@ function render() {
   $('#phase-kicker').textContent = `FASE ${String(state.phase).padStart(2,'0')}`;
   $('#phase-wave-label').textContent = state.phase % 10 === 0
     ? `FASE ${String(state.phase).padStart(2,'0')} · CHEFE`
-    : `FASE ${String(state.phase).padStart(2,'0')} · ONDA ${state.wave}/3`;
+    : `FASE ${String(state.phase).padStart(2,'0')}`;
   $('#wave-kicker').textContent = state.phase % 10 === 0
     ? 'CHEFE · 1 CARTA CONTRA SEU DECK'
-    : `ONDA ${state.wave} DE 3`;
+    : 'UMA FASE · UM ENCONTRO';
   $('#enemy-count').textContent = `${countBeasts(state.enemy)} BEAST${countBeasts(state.enemy)===1?'':'S'}`;
   $('#player-count').textContent = `${countBeasts(state.player)} BEAST${countBeasts(state.player)===1?'':'S'}`;
   $('#end-turn').disabled = state.busy || state.finished;
@@ -112,6 +112,23 @@ function render() {
 }
 function say(message) { state.log.push(message); state.history.push(message); if (state.log.length > 1) state.log = state.log.slice(-1); render(); }
 function showToast(message) { /* sem texto intermediário */ }
+function showPhasePopup(phase) {
+  let popup = $('#phase-popup');
+  if (!popup) {
+    popup = document.createElement('div');
+    popup.id = 'phase-popup';
+    popup.className = 'phase-popup';
+    popup.setAttribute('role', 'status');
+    popup.setAttribute('aria-live', 'polite');
+    document.body.appendChild(popup);
+  }
+  popup.textContent = `fase ${phase}`;
+  popup.classList.remove('visible');
+  void popup.offsetWidth;
+  popup.classList.add('visible');
+  window.clearTimeout(popup.hideTimer);
+  popup.hideTimer = window.setTimeout(() => popup.classList.remove('visible'), 1800);
+}
 function placeSelected(lane) {
   if (state.busy || state.finished) return;
   if (state.sacrificing) {
@@ -291,11 +308,8 @@ function advanceEncounter() {
       return;
     }
     state.phase++;
-  } else if (state.wave < 3) {
-    state.wave++;
   } else {
     state.phase++;
-    state.wave = 1;
   }
 
   state.round = 1;
@@ -306,7 +320,8 @@ function advanceEncounter() {
   setupEncounter();
   say(state.phase % 10 === 0
     ? 'Um chefe entrou no campo. Derrote-o para avançar ao próximo bioma.'
-    : `Você avançou para a fase ${state.phase}, onda ${state.wave}.`);
+    : `Você avançou para a fase ${state.phase}.`);
+  showPhasePopup(state.phase);
   render();
 }
 
