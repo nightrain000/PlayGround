@@ -82,26 +82,23 @@ function render() {
   $('#round-label').textContent = `SHIFT ${String(state.round).padStart(2,'0')}`;
   $('#enemy-count').textContent = `${countBeasts(state.enemy)} BEAST${countBeasts(state.enemy)===1?'':'S'}`;
   $('#player-count').textContent = `${countBeasts(state.player)} BEAST${countBeasts(state.player)===1?'':'S'}`;
-  $('#log-text').textContent = state.expanded ? state.history.slice(-4).join('  ·  ') : state.log.at(-1);
-  $('#log-expand').textContent = state.expanded ? '⌃' : '⌄';
-  $('#end-turn').disabled = state.busy || state.finished;
+      $('#end-turn').disabled = state.busy || state.finished;
   $('#end-turn').innerHTML = state.finished ? 'The tale is told' : state.busy ? 'The beasts are stirring…' : 'End shift <span>→</span>';
-  $('#turn-hint').innerHTML = state.finished ? '<span class="hint-dot"></span> Begin another tale whenever you like' : state.busy ? '<span class="hint-dot"></span> The creatures are settling their quarrel' : state.selected !== null ? '<span class="hint-dot"></span> Now choose an open lane below' : '<span class="hint-dot"></span> Pick a card, then choose an open lane';
 }
 function say(message) { state.log.push(message); state.history.push(message); if (state.log.length > 1) state.log = state.log.slice(-1); render(); }
-function showToast(message) { const toast = $('#toast'); toast.textContent = message; toast.classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('visible'), 1900); }
+function showToast(message) { /* sem texto intermediário */ }
 function placeSelected(lane) {
   if (state.busy || state.finished) return;
   if (state.player[lane]) { showToast('That lane is already occupied.'); return; }
   if (state.selected === null || !state.hand[state.selected]) { showToast('Choose a beast from your hand first.'); return; }
   const [cardId] = state.hand.splice(state.selected, 1);
   state.player[lane] = makeUnit(cardId); state.selected = null;
-  say(`${byId[cardId].name} joins your lane ${lane+1}.`);
+  
 }
 function purchase(id) {
   if (state.coins < 2 || state.busy || state.finished) return;
   state.coins -= 2; state.deck.push(id); state.market = shuffled(CARDS.map(c=>c.id).filter(cardId=>!state.market.includes(cardId))).slice(0,3);
-  say(`You welcomed a ${byId[id].name} into your satchel. The market has new wares.`);
+  
 }
 function draw(player) {
   while (player.hand.length < 5 && player.deck.length) player.hand.push(player.deck.pop());
@@ -124,79 +121,76 @@ function chooseEnemyPlay() {
 }
 function enemyTurn() {
   const choice = chooseEnemyPlay();
-  if (!choice) { say(state.enemyHand.length ? 'The Hollow Court has no open lane.' : 'The Hollow Court has no beast to play.'); return; }
+  if (!choice) return;
   const [id] = state.enemyHand.splice(choice.handIndex,1);
   state.enemy[choice.lane] = makeUnit(id);
-  say(`The Hollow Court sends its ${byId[id].name} into lane ${choice.lane+1}.`);
+
 }
-async function combat() {
-  const pDamage = Array(4).fill(0), eDamage = Array(4).fill(0);
-  for (let lane=0; lane<4; lane++) {
-    const player = state.player[lane], enemy = state.enemy[lane];
-    if (player) { const target=targetLane(player,lane,state.enemy); if(target!==null) eDamage[target]+=player.card.atk; }
-    if (enemy) { const target=targetLane(enemy,lane,state.player); if(target!==null) pDamage[target]+=enemy.card.atk; }
+async function combat(attackerSide) {
+  const damage = Array(4).fill(0);
+  const attackers = attackerSide === 'player' ? state.player : state.enemy;
+  const targets = attackerSide === 'player' ? state.enemy : state.player;
+
+  for (let lane = 0; lane < 4; lane++) {
+    const attacker = attackers[lane];
+    if (!attacker) continue;
+    const target = targetLane(attacker, lane, targets);
+    if (target !== null) damage[target] += attacker.card.atk;
   }
 
-  const strikes = pDamage.some(Boolean)||eDamage.some(Boolean);
-  if (!strikes) {
-    const flash=$('#combat-flash');
-    flash.innerHTML='<span>✧ Ninguém atingiu o inimigo ✧</span>';
-    showToast('Ninguém encontrou um alvo nesta rodada.');
-    await new Promise(resolve=>setTimeout(resolve,850));
-    flash.innerHTML='';
-    say('O campo ficou quieto. Nenhum animal encontrou um alvo ao alcance.');
+  if (!damage.some(Boolean)) {
+    await new Promise(resolve => setTimeout(resolve, 260));
     return;
   }
 
-  const flash=$('#combat-flash');
-  const battlefield=$('.battlefield');
+  const battlefield = $('.battlefield');
   battlefield.classList.add('turn-active');
 
-  // Atacar em sequência torna possível acompanhar exatamente quem sofre dano.
-  for (let lane=0; lane<4; lane++) {
-    if (pDamage[lane] > 0) {
-      flash.innerHTML=`<span>⌁ Corte sofre −${pDamage[lane]} vida</span>`;
-      const enemyLane=$('#enemy-board').querySelector(`[data-lane="${lane}"]`);
-      if (enemyLane) {
-        enemyLane.querySelector('.unit-card')?.classList.add('hit');
-        enemyLane.insertAdjacentHTML('beforeend',`<span class="damage-pop damage-enemy">−${pDamage[lane]}</span>`);
-      }
+  for (let lane = 0; lane < 4; lane++) {
+    if (damage[lane] <= 0) continue;
+
+    if (attackerSide === 'player') {
+      const attackerLane = $('#player-board').querySelector(`[data-lane="${lane}"]`);
+      attackerLane?.querySelector('.unit-card')?.classList.add('attacking');
+      const targetLaneNode = $('#enemy-board').querySelector(`[data-lane="${lane}"]`);
+      targetLaneNode?.querySelector('.unit-card')?.classList.add('hit');
+      targetLaneNode?.insertAdjacentHTML('beforeend', `<span class="damage-pop damage-enemy">−${damage[lane]}</span>`);
+    } else {
+      const attackerLane = $('#enemy-board').querySelector(`[data-lane="${lane}"]`);
+      attackerLane?.querySelector('.unit-card')?.classList.add('attacking');
+      const targetLaneNode = $('#player-board').querySelector(`[data-lane="${lane}"]`);
+      targetLaneNode?.querySelector('.unit-card')?.classList.add('hit');
+      targetLaneNode?.insertAdjacentHTML('beforeend', `<span class="damage-pop damage-player">−${damage[lane]}</span>`);
     }
-    if (eDamage[lane] > 0) {
-      flash.innerHTML=`<span>✦ Seu clã causa −${eDamage[lane]} vida</span>`;
-      const playerLane=$('#player-board').querySelector(`[data-lane="${lane}"]`);
-      if (playerLane) {
-        playerLane.querySelector('.unit-card')?.classList.add('attacking');
-        playerLane.insertAdjacentHTML('beforeend',`<span class="damage-pop damage-player">−${eDamage[lane]}</span>`);
-      }
-    }
-    await new Promise(resolve=>setTimeout(resolve,520));
+
+    await new Promise(resolve => setTimeout(resolve, 520));
   }
 
-  const fallenPlayer=[], fallenEnemy=[];
-  state.player.forEach((unit,index)=>{if(unit){unit.hp-=pDamage[index];if(unit.hp<=0)fallenPlayer.push(index);}});
-  state.enemy.forEach((unit,index)=>{if(unit){unit.hp-=eDamage[index];if(unit.hp<=0)fallenEnemy.push(index);}});
-
-  fallenEnemy.forEach(index=>{
-    const lane=$('#enemy-board').querySelector(`[data-lane="${index}"]`);
-    lane?.querySelector('.unit-card')?.classList.add('fallen');
-  });
-  fallenPlayer.forEach(index=>{
-    const lane=$('#player-board').querySelector(`[data-lane="${index}"]`);
-    lane?.querySelector('.unit-card')?.classList.add('fallen');
+  const fallen = [];
+  targets.forEach((unit, index) => {
+    if (!unit) return;
+    unit.hp -= damage[index];
+    if (unit.hp <= 0) fallen.push(index);
   });
 
-  await new Promise(resolve=>setTimeout(resolve,760));
-  flash.innerHTML='';
+  fallen.forEach(index => {
+    const board = attackerSide === 'player' ? '#enemy-board' : '#player-board';
+    const lane = $(board).querySelector(`[data-lane="${index}"]`);
+    lane?.querySelector('.unit-card')?.classList.add('fallen');
+  });
+
+  await new Promise(resolve => setTimeout(resolve, 760));
   battlefield.classList.remove('turn-active');
 
-  fallenPlayer.forEach(index=>{const name=state.player[index].card.name;state.player[index]=null;state.coins++;state.history.push(`${name} caiu; você ganhou uma moeda lunar.`);});
-  fallenEnemy.forEach(index=>{const name=state.enemy[index].card.name;state.enemy[index]=null;state.enemyCoins++;state.history.push(`${name} caiu; a Corte ganhou uma moeda lunar.`);});
-  const details=[];
-  if(fallenEnemy.length) details.push(`${fallenEnemy.length} animal${fallenEnemy.length>1?'s':''} da Corte caiu${fallenEnemy.length>1?'ram':''} — você ganhou ${fallenEnemy.length} moeda${fallenEnemy.length>1?'s':''}.`);
-  if(fallenPlayer.length) details.push(`${fallenPlayer.length} dos seus animais caiu${fallenPlayer.length>1?'ram':''} — a Corte ganhou ${fallenPlayer.length} moeda${fallenPlayer.length>1?'s':''}.`);
-  if(!details.length) details.push('Os golpes ficaram espalhados, mas todos os animais resistiram.');
-  say(details.join(' '));
+  fallen.forEach(index => {
+    if (attackerSide === 'player') {
+      state.enemy[index] = null;
+      state.coins++;
+    } else {
+      state.player[index] = null;
+      state.enemyCoins++;
+    }
+  });
   render();
 }
 function checkWinner() {
@@ -259,23 +253,36 @@ function maybeEnemyPurchase() {
 }
 async function endShift() {
   if (state.busy || state.finished) return;
-  state.busy=true; state.selected=null; render();
+  state.busy = true;
+  state.selected = null;
+  render();
 
-  // Tempo deliberado para confirmar ao jogador que a Corte iniciou o turno.
-  await new Promise(resolve=>setTimeout(resolve,650));
-  enemyTurn(); render();
-  await new Promise(resolve=>setTimeout(resolve,1100));
+  await combat('player');
+  if (checkWinner()) {
+    state.busy = false;
+    render();
+    return;
+  }
 
-  await combat();
+  await new Promise(resolve => setTimeout(resolve, 260));
+  enemyTurn();
+  render();
+  await new Promise(resolve => setTimeout(resolve, 420));
 
-  // Pequena pausa para que queda e moedas possam ser compreendidos antes do turno acabar.
-  await new Promise(resolve=>setTimeout(resolve,650));
-  if (!checkWinner()) {
-    state.round++;
-    draw(state); draw({hand:state.enemyHand,deck:state.enemyDeck}); maybeEnemyPurchase();
-    if (!state.hand.length && state.deck.length===0) state.history.push('You have no more beasts to draw.');
-    state.busy=false; render();
-  } else { state.busy=false; render(); }
+  await combat('enemy');
+  if (checkWinner()) {
+    state.busy = false;
+    render();
+    return;
+  }
+
+  await new Promise(resolve => setTimeout(resolve, 260));
+  state.round++;
+  draw(state);
+  draw({ hand: state.enemyHand, deck: state.enemyDeck });
+  maybeEnemyPurchase();
+  state.busy = false;
+  render();
 }
 $('#end-turn').addEventListener('click',endShift);
 $('#new-game').addEventListener('click',newGame);
@@ -285,5 +292,4 @@ $('#okay-rules').addEventListener('click',()=>$('#rules-dialog').close());
 $('#rules-dialog').addEventListener('click',(event)=>{if(event.target===$('#rules-dialog')) $('#rules-dialog').close();});
 $('#play-again').addEventListener('click',()=>{$('#result-dialog').close();newGame();});
 $('#result-dialog').addEventListener('click',(event)=>{if(event.target===$('#result-dialog')) $('#result-dialog').close();});
-$('#log-expand').addEventListener('click',()=>{state.expanded=!state.expanded;render();});
 newGame();
