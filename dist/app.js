@@ -381,7 +381,6 @@ async function endShift() {
 
   await new Promise(resolve => setTimeout(resolve, 260));
   state.round++;
-  draw(state);
   drawEnemyAfterRound();
   maybeEnemyPurchase();
   state.busy = false;
