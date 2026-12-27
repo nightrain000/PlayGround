@@ -28,9 +28,11 @@ function cardInHand(cardId) { return state.hand.includes(cardId); }
 function renderUnit(unit, opponent=false) {
   if (!unit) return '';
   const card = unit.card;
-  return `<div class="unit-card ${opponent?'opponent':''}" style="--glow:${card.glow}" title="${card.name}: ${card.atk} attack, ${unit.hp}/${card.hp} life">
+  const direction = card.kind === 'diagonal' ? '↗' : '↑';
+  const directionLabel = card.kind === 'diagonal' ? 'diagonal direita' : 'para frente';
+  return `<div class="unit-card ${opponent?'opponent':''}" style="--glow:${card.glow}" title="${card.name}: ${card.atk} damage, ${unit.hp}/${card.hp} life, attacks ${directionLabel}">
     <div class="unit-glow"></div><div class="unit-art">${card.emoji}</div>
-    <div class="unit-meta"><span class="unit-name">${card.name}</span><span class="unit-numbers"><span class="unit-atk">✦${card.atk}</span><span class="unit-hp">♥${unit.hp}</span></span></div>
+    <div class="unit-meta"><span class="unit-name">${card.name}</span><span class="unit-numbers"><span class="unit-hp" aria-label="Vida">♥ ${unit.hp}</span><span class="attack-direction" aria-label="Ataque ${directionLabel}">${direction}</span><span class="unit-atk" aria-label="Dano">⚔ ${card.atk}</span></span></div>
   </div>`;
 }
 function renderBoard(board, opponent=false) {
