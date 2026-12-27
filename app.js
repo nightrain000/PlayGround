@@ -12,7 +12,7 @@ function makeUnit(cardId) { const card = byId[cardId]; return { uid: `${cardId}-
 function shuffled(items) { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
 function newGame() {
   state = {
-    round: 1, coins: 0, enemyCoins: 0, selected: null, busy: false, finished: false,
+    round: 1, coins: 0, enemyCoins: 0, selected: null, sacrificing: false, busy: false, finished: false,
     player: [makeUnit('rabbit'), null, makeUnit('squirrel'), null],
     enemy: [null, makeUnit('bird'), null, makeUnit('rabbit')],
     hand: ['rabbit','bird','squirrel','rabbit','squirrel'],
@@ -35,7 +35,7 @@ function renderUnit(unit, opponent=false) {
 }
 function renderBoard(board, opponent=false) {
   const container = opponent ? $('#enemy-board') : $('#player-board');
-  container.innerHTML = board.map((unit,index) => `<button class="lane ${unit?'occupied':'empty'} ${!opponent && state.selected && !unit && !state.busy && !state.finished?'open-target':''}" data-lane="${index}" ${opponent?'disabled':''} aria-label="${opponent?'Opponent':'Your'} lane ${index+1}${unit?`: ${unit.card.name}, ${unit.hp} life`:': empty'}">
+  container.innerHTML = board.map((unit,index) => `<button class="lane ${unit?'occupied':'empty'} ${!opponent && state.selected && !unit && !state.busy && !state.finished?'open-target':''} ${!opponent && state.sacrificing && unit?'sacrificable':''}" data-lane="${index}" ${opponent?'disabled':''} aria-label="${opponent?'Opponent':'Your'} lane ${index+1}${unit?`: ${unit.card.name}, ${unit.hp} life`:': empty'}">
     <span class="lane-number">0${index+1}</span>${unit?renderUnit(unit,opponent):'<span class="slot-empty">✧</span>'}
   </button>`).join('');
   if (!opponent) container.querySelectorAll('.lane').forEach((lane) => lane.addEventListener('click', () => placeSelected(Number(lane.dataset.lane))));
@@ -49,6 +49,7 @@ function renderHand() {
     </button>`;
   }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 2 moedas para adicioná-la à mão.</div>';
   $('#player-hand').querySelectorAll('.hand-card').forEach((button) => button.addEventListener('click', () => {
+    if (state.sacrificing) { state.selected = null; render(); return; }
     const index = Number(button.dataset.hand);
     state.selected = state.selected === index ? null : index;
     render();
@@ -67,13 +68,29 @@ function render() {
   $('#round-label').textContent = `SHIFT ${String(state.round).padStart(2,'0')}`;
   $('#enemy-count').textContent = `${countBeasts(state.enemy)} BEAST${countBeasts(state.enemy)===1?'':'S'}`;
   $('#player-count').textContent = `${countBeasts(state.player)} BEAST${countBeasts(state.player)===1?'':'S'}`;
-      $('#end-turn').disabled = state.busy || state.finished;
-  $('#end-turn').innerHTML = state.finished ? 'The tale is told' : state.busy ? 'The beasts are stirring…' : 'End shift <span>→</span>';
+  $('#end-turn').disabled = state.busy || state.finished;
+  $('#end-turn').innerHTML = state.finished ? 'The tale is told' : state.busy ? 'The beasts are stirring…' : 'Encerrar turno <span>→</span>';
+  $('#sacrifice-button').disabled = state.busy || state.finished;
+  $('#sacrifice-button').classList.toggle('active', state.sacrificing);
+  $('#sacrifice-button').innerHTML = state.sacrificing ? 'Cancelar <span>×</span>' : 'Sacrificar <span>☠</span>';
+  $('#turn-hint').innerHTML = state.sacrificing
+    ? '<span class="hint-dot"></span> Clique em uma criatura sua para sacrificá-la'
+    : '<span class="hint-dot"></span> Escolha uma carta e depois uma posição vazia';
 }
 function say(message) { state.log.push(message); state.history.push(message); if (state.log.length > 1) state.log = state.log.slice(-1); render(); }
 function showToast(message) { /* sem texto intermediário */ }
 function placeSelected(lane) {
   if (state.busy || state.finished) return;
+  if (state.sacrificing) {
+    if (!state.player[lane]) { showToast('Selecione uma criatura no tabuleiro.'); return; }
+    state.player[lane] = null;
+    state.coins++;
+    state.sacrificing = false;
+    state.history.push('Você sacrificou uma criatura e ganhou 1 moeda.');
+    checkWinner();
+    render();
+    return;
+  }
   if (state.player[lane]) { showToast('That lane is already occupied.'); return; }
   if (state.selected === null || !state.hand[state.selected]) { showToast('Choose a beast from your hand first.'); return; }
   const [cardId] = state.hand.splice(state.selected, 1);
@@ -130,7 +147,13 @@ async function combat(attackerSide) {
     const attacker = attackers[lane];
     if (!attacker) continue;
     const target = targetLane(attacker, lane, targets);
-    if (target !== null) damage[target] += attacker.card.atk;
+    if (target !== null) {
+      damage[target] += attacker.card.atk;
+    } else if (attackerSide === 'player') {
+      state.coins++;
+      const laneNode = $('#enemy-board').querySelector(`[data-lane="${lane}"]`);
+      laneNode?.classList.add('coin-earned');
+    }
   }
 
   if (!damage.some(Boolean)) {
@@ -279,6 +302,12 @@ async function endShift() {
   render();
 }
 $('#end-turn').addEventListener('click',endShift);
+$('#sacrifice-button').addEventListener('click',()=>{
+  if (state.busy || state.finished) return;
+  state.sacrificing = !state.sacrificing;
+  if (state.sacrificing) state.selected = null;
+  render();
+});
 $('#new-game').addEventListener('click',newGame);
 $('#rules-button').addEventListener('click',()=>$('#rules-dialog').showModal());
 $('#close-rules').addEventListener('click',()=>$('#rules-dialog').close());
