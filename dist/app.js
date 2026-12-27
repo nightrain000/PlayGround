@@ -317,6 +317,7 @@ function advanceEncounter() {
   state.sacrificing = false;
   state.transitioning = false;
   state.busy = false;
+  state.player = [null, null, null, null];
   setupEncounter();
   say(state.phase % 10 === 0
     ? 'Um chefe entrou no campo. Derrote-o para avançar ao próximo bioma.'
