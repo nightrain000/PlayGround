@@ -49,3 +49,17 @@
 @media(max-width:800px){.hand-card{height:126px!important}.card-art{font-size:clamp(27px,7vw,42px)}}
 @media(max-width:560px){.hand-card{height:112px!important}.card-combat-stats{top:7px;left:7px;right:7px;font-size:8px}.attack-direction{width:19px;height:19px;font-size:13px}.card-art{top:25px;bottom:32px;font-size:clamp(24px,7vw,33px)}.card-info{padding:14px 3px 5px!important}.card-name{font-size:10px!important}.card-ability{font-size:6px!important}}
 @media(max-width:360px){.hand-card{height:104px!important}.card-name{font-size:9px!important}.card-art{font-size:25px}}
+
+/* Tall battlefield cards: portrait, name, then life / direction / attack. */
+.lane{height:138px!important}
+.unit-card{width:min(calc(100% - 12px),116px)!important;height:124px!important;overflow:hidden}
+.unit-glow{inset:0 0 38px}
+.unit-art{position:absolute!important;left:4px!important;right:4px!important;top:6px!important;bottom:auto!important;height:69px!important;display:grid!important;place-items:center!important;font-size:42px!important;line-height:1}
+.unit-meta{position:absolute!important;left:0!important;right:0!important;bottom:0!important;height:49px!important;padding:0!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;background:linear-gradient(transparent,#171a16e8 30%,#171a16)}
+.unit-name{position:static!important;display:block!important;max-width:none!important;margin:0 4px 5px!important;text-align:center!important;font-size:11px!important;line-height:1.05!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.unit-numbers{position:static!important;width:100%!important;height:20px!important;padding:0 7px 2px!important;display:grid!important;grid-template-columns:1fr 20px 1fr!important;align-items:center!important;gap:2px!important;font-size:9px!important}
+.unit-hp{justify-self:start!important;color:#b7d49b}.unit-atk{justify-self:end!important;color:#efbd83}
+.unit-numbers .attack-direction{width:20px!important;height:20px!important;font-size:13px!important}
+@media(max-width:800px){.lane{height:118px!important}.unit-card{width:min(calc(100% - 8px),104px)!important;height:106px!important}.unit-art{height:58px!important;font-size:35px!important}.unit-meta{height:43px!important}.unit-name{font-size:9px!important;margin-bottom:4px!important}.unit-numbers{height:18px!important;padding-inline:5px!important;font-size:8px!important}.unit-numbers .attack-direction{width:18px!important;height:18px!important;font-size:12px!important}}
+@media(max-width:560px){.lane{height:106px!important}.unit-card{width:min(calc(100% - 5px),94px)!important;height:96px!important}.unit-art{left:2px!important;right:2px!important;top:4px!important;height:51px!important;font-size:30px!important}.unit-meta{height:41px!important}.unit-name{font-size:8px!important;margin:0 2px 3px!important}.unit-numbers{height:16px!important;padding-inline:3px!important;font-size:7px!important}.unit-numbers .attack-direction{width:16px!important;height:16px!important;font-size:11px!important}}
+@media(max-width:360px){.lane{height:96px!important}.unit-card{width:min(calc(100% - 4px),86px)!important;height:88px!important}.unit-art{height:47px!important;font-size:27px!important}.unit-meta{height:38px!important}.unit-name{font-size:7px!important}.unit-numbers{height:15px!important;font-size:6px!important}.unit-numbers .attack-direction{width:14px!important;height:14px!important;font-size:10px!important}}
