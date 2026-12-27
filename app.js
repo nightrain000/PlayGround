@@ -1,6 +1,6 @@
 const CARDS = [
   {id:'rabbit',name:'Thistle Rabbit',emoji:'🐇',atk:2,hp:3,ability:'Fleet-footed',kind:'regular',glow:'#bd9c79'},
-  {id:'bird',name:'Dusk Finch',emoji:'🐦',atk:2,hp:2,ability:'Diagonal hunter',kind:'diagonal',glow:'#82909b'},
+  {id:'bird',name:'Dusk Finch',emoji:'🐦',atk:2,hp:2,ability:'Night hunter',kind:'regular',glow:'#82909b'},
   {id:'squirrel',name:'Penny Squirrel',emoji:'🐿️',atk:1,hp:3,ability:'Quick-footed',kind:'regular',glow:'#d18e5d'}
 ];
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
@@ -44,8 +44,8 @@ function renderHand() {
   $('#player-hand').innerHTML = state.hand.map((id, index) => {
     const card = byId[id];
     return `<button class="hand-card ${state.selected===index?'selected':''} ${state.busy||state.finished?'unavailable':''}" data-hand="${index}" style="--glow:${card.glow}" aria-label="${card.name}, ${card.atk} attack, ${card.hp} life, ${card.ability}${state.selected===index?', selected':''}" ${state.busy||state.finished?'disabled':''}>
-      <span class="card-halo"></span><span class="card-suit">✦</span><span class="card-cost">${card.kind==='diagonal'?'↗':'✧'}</span><span class="card-art">${card.emoji}</span>
-      <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span><span class="card-stats"><span class="stat-claw">⚔ ${card.atk}</span><span class="stat-heart">♥ ${card.hp}</span></span></span>
+      <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">${card.kind==='diagonal'?'↗':'↑'}</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
+      <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
     </button>`;
   }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 2 moedas para adicioná-la à mão.</div>';
   $('#player-hand').querySelectorAll('.hand-card').forEach((button) => button.addEventListener('click', () => {

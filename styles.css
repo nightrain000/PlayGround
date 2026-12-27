@@ -34,3 +34,18 @@
 .market-items{grid-template-columns:minmax(0,1fr)!important}
 .market-item{grid-template-columns:32px minmax(0,1fr) auto!important;text-align:left!important}
 @media(max-width:560px){.market-note,.market-foot,.section-title h2,.bag-icon{display:block!important}.market-note{font-size:9px;margin:5px 0}.section-title h2{font-size:16px!important}.bag-icon{font-size:16px}.market-foot{display:flex!important;justify-content:space-between;margin-top:6px;padding-top:5px;font-size:6px}.market-item{grid-template-columns:26px minmax(0,1fr) auto!important}.market-art{height:26px;width:26px}.market-name{font-size:10px}.market-stats{font-size:7px}.buy-btn{width:auto!important;padding:5px 8px!important}}
+
+/* Portrait animal cards: life, direction, and attack form a clear top stat line. */
+.hand-card{height:148px!important;text-align:center}
+.card-combat-stats{position:absolute;z-index:2;top:9px;left:10px;right:10px;display:flex;align-items:center;justify-content:space-between;font-family:var(--sans);font-size:10px;font-weight:700;text-shadow:0 1px 4px #000b}
+.card-combat-stats .stat-heart{color:#c7dfa8}
+.card-combat-stats .stat-claw{color:#f0c18b}
+.attack-direction{width:23px;height:23px;display:grid;place-items:center;border:1px solid #f0d59b77;border-radius:50%;background:#191c17a8;color:#f6dfaa;font-family:Arial,sans-serif;font-size:16px;line-height:1;box-shadow:0 0 12px #e2c17a2b}
+.card-art{top:29px;bottom:38px;left:0;right:0;width:auto;height:auto;display:grid;place-items:center;font-size:clamp(27px,4vw,49px)}
+.card-info{padding:17px 6px 7px;background:linear-gradient(transparent,#151813 20%,#151813f2)}
+.card-name{font-size:14px}
+.card-ability{font-size:8px}
+@media(max-width:1100px){.hand-card{height:138px!important}}
+@media(max-width:800px){.hand-card{height:126px!important}.card-art{font-size:clamp(27px,7vw,42px)}}
+@media(max-width:560px){.hand-card{height:112px!important}.card-combat-stats{top:7px;left:7px;right:7px;font-size:8px}.attack-direction{width:19px;height:19px;font-size:13px}.card-art{top:25px;bottom:32px;font-size:clamp(24px,7vw,33px)}.card-info{padding:14px 3px 5px!important}.card-name{font-size:10px!important}.card-ability{font-size:6px!important}}
+@media(max-width:360px){.hand-card{height:104px!important}.card-name{font-size:9px!important}.card-art{font-size:25px}}
