@@ -151,15 +151,55 @@ function combat() {
   const flash=$('#combat-flash'); flash.innerHTML='<span>✦ The clash ✦</span>'; setTimeout(()=>{flash.innerHTML='';},1250);
 }
 function checkWinner() {
-  const canPlayerContinue = countBeasts(state.player)>0 || state.hand.length>0 || state.deck.length>0;
-  const canEnemyContinue = countBeasts(state.enemy)>0 || state.enemyHand.length>0 || state.enemyDeck.length>0;
-  if (canPlayerContinue && canEnemyContinue) return false;
-  state.finished=true; state.selected=null;
-  if (!canPlayerContinue && !canEnemyContinue) say('Both covens have gone quiet. The woods call it a draw.');
-  else if (!canPlayerContinue) say('Your last beast has fallen. The Hollow Court claims the moon.');
-  else say('The Hollow Court has no beasts left to call. Your coven claims the moon!');
-  showToast(!canPlayerContinue && canEnemyContinue?'The Hollow Court wins this tale.':canPlayerContinue && !canEnemyContinue?'Your coven wins the tale!':'A draw beneath the moon.');
+  const playerBeasts = countBeasts(state.player);
+  const enemyBeasts = countBeasts(state.enemy);
+
+  // A coven is defeated the moment it has no animals on the battlefield.
+  // Cards still in hand or in the deck are not allowed to continue the match.
+  if (playerBeasts > 0 && enemyBeasts > 0) return false;
+
+  state.finished = true;
+  state.selected = null;
+
+  const playerWon = enemyBeasts === 0 && playerBeasts > 0;
+  const enemyWon = playerBeasts === 0 && enemyBeasts > 0;
+  const draw = playerBeasts === 0 && enemyBeasts === 0;
+
+  if (draw) {
+    say('Both covens have gone quiet. The woods call it a draw.');
+    showToast('A draw beneath the moon.');
+  } else if (playerWon) {
+    say('The Hollow Court has no animals left on the field. Your coven claims the moon!');
+    showToast('Victory — the Hollow Court is defeated!');
+  } else if (enemyWon) {
+    say('Your last animal has fallen. The Hollow Court claims the moon.');
+    showToast('Defeat — your coven has fallen.');
+  }
+
+  showMatchResult(playerWon ? 'win' : enemyWon ? 'loss' : 'draw');
   return true;
+}
+
+function showMatchResult(result) {
+  const dialog = $('#result-dialog');
+  const seal = $('#result-seal');
+  const kicker = $('#result-kicker');
+  const title = $('#result-title');
+  const copy = $('#result-copy');
+
+  dialog.className = `result-dialog result-${result}`;
+  if (result === 'win') {
+    seal.textContent = '✦'; kicker.textContent = 'A FLORESTA CELEBRA';
+    title.textContent = 'Você venceu'; copy.textContent = 'A Corte Oca ficou com zero animais no campo. Seu clã reivindica a lua.';
+  } else if (result === 'loss') {
+    seal.textContent = '☾'; kicker.textContent = 'O CREPÚSCULO FECHA';
+    title.textContent = 'A Corte venceu'; copy.textContent = 'Seu clã ficou sem animais no campo. A noite pertence à Corte Oca.';
+  } else {
+    seal.textContent = '◌'; kicker.textContent = 'AMBOS O SÁBIO';
+    title.textContent = 'Empate'; copy.textContent = 'Os dois clãs caíram ao mesmo tempo. A floresta não escolhe vencedor.';
+  }
+
+  if (!dialog.open) dialog.showModal();
 }
 function maybeEnemyPurchase() {
   if (state.enemyCoins>=2 && Math.random()<.45) {
@@ -188,5 +228,7 @@ $('#rules-button').addEventListener('click',()=>$('#rules-dialog').showModal());
 $('#close-rules').addEventListener('click',()=>$('#rules-dialog').close());
 $('#okay-rules').addEventListener('click',()=>$('#rules-dialog').close());
 $('#rules-dialog').addEventListener('click',(event)=>{if(event.target===$('#rules-dialog')) $('#rules-dialog').close();});
+$('#play-again').addEventListener('click',()=>{$('#result-dialog').close();newGame();});
+$('#result-dialog').addEventListener('click',(event)=>{if(event.target===$('#result-dialog')) $('#result-dialog').close();});
 $('#log-expand').addEventListener('click',()=>{state.expanded=!state.expanded;render();});
 newGame();
