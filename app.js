@@ -1,21 +1,9 @@
 const CARDS = [
-  {id:'fox',name:'Bramblefox',emoji:'🦊',atk:2,hp:3,ability:'Quick-footed',kind:'regular',glow:'#cf8155'},
-  {id:'moth',name:'Lantern Moth',emoji:'🦋',atk:1,hp:4,ability:'Soft-winged',kind:'regular',glow:'#b49fca'},
-  {id:'hare',name:'Thistle Hare',emoji:'🐇',atk:2,hp:2,ability:'Fleet-footed',kind:'regular',glow:'#bd9c79'},
-  {id:'crow',name:'Ashen Crow',emoji:'🐦‍⬛',atk:2,hp:3,ability:'Diagonal hunter',kind:'diagonal',glow:'#82909b'},
-  {id:'badger',name:'Moss Badger',emoji:'🦡',atk:1,hp:5,ability:'Old as stone',kind:'regular',glow:'#a89c80'},
-  {id:'owl',name:'Hush Owl',emoji:'🦉',atk:3,hp:2,ability:'Diagonal hunter',kind:'diagonal',glow:'#c5a86d'},
-  {id:'deer',name:'Mooncalf',emoji:'🦌',atk:2,hp:4,ability:'Gentle giant',kind:'regular',glow:'#c99b70'},
-  {id:'frog',name:'Bog Toad',emoji:'🐸',atk:1,hp:4,ability:'Bog-born',kind:'regular',glow:'#8da77c'},
-  {id:'hedgehog',name:'Burr Hedgehog',emoji:'🦔',atk:2,hp:3,ability:'Bristling',kind:'regular',glow:'#c28f69'},
-  {id:'raven',name:'Gloam Raven',emoji:'🐦‍⬛',atk:3,hp:3,ability:'Diagonal hunter',kind:'diagonal',glow:'#8c879d'},
-  {id:'swan',name:'Dusk Swan',emoji:'🦢',atk:3,hp:2,ability:'Diagonal hunter',kind:'diagonal',glow:'#c4c3b5'},
-  {id:'wolf',name:'Cinder Wolf',emoji:'🐺',atk:3,hp:4,ability:'Pack-hearted',kind:'regular',glow:'#9f7774'},
-  {id:'squirrel',name:'Penny Squirrel',emoji:'🐿️',atk:1,hp:3,ability:'Quick-footed',kind:'regular',glow:'#d18e5d'},
-  {id:'cat',name:'Velvet Lynx',emoji:'🐈',atk:3,hp:3,ability:'Night-eyed',kind:'regular',glow:'#bb967c'}
+  {id:'rabbit',name:'Thistle Rabbit',emoji:'🐇',atk:2,hp:3,ability:'Fleet-footed',kind:'regular',glow:'#bd9c79'},
+  {id:'bird',name:'Dusk Finch',emoji:'🐦',atk:2,hp:2,ability:'Diagonal hunter',kind:'diagonal',glow:'#82909b'},
+  {id:'squirrel',name:'Penny Squirrel',emoji:'🐿️',atk:1,hp:3,ability:'Quick-footed',kind:'regular',glow:'#d18e5d'}
 ];
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
-const initialMarket = ['owl','deer','wolf'];
 let state;
 let toastTimer;
 const $ = (selector) => document.querySelector(selector);
@@ -25,13 +13,13 @@ function shuffled(items) { const result = [...items]; for (let i = result.length
 function newGame() {
   state = {
     round: 1, coins: 0, enemyCoins: 0, selected: null, busy: false, finished: false,
-    player: [makeUnit('badger'), null, makeUnit('moth'), null],
-    enemy: [null, makeUnit('fox'), null, makeUnit('crow')],
-    hand: ['fox','hare','crow','badger','owl'],
-    deck: shuffled(['hare','frog','hedgehog','deer','squirrel','cat','moth','wolf','owl','raven']),
-    enemyHand: ['wolf','hare','frog','badger','owl'],
-    enemyDeck: shuffled(['fox','deer','crow','hedgehog','swan','squirrel','cat','moth','raven','hare']),
-    market: [...initialMarket], log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
+    player: [makeUnit('rabbit'), null, makeUnit('squirrel'), null],
+    enemy: [null, makeUnit('bird'), null, makeUnit('rabbit')],
+    hand: ['rabbit','bird','squirrel','rabbit','squirrel'],
+    deck: shuffled(['rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit']),
+    enemyHand: ['squirrel','rabbit','bird','squirrel','rabbit'],
+    enemyDeck: shuffled(['bird','squirrel','rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit','bird']),
+    market: shuffled(CARDS.map((card) => card.id))[0], log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
   };
   render();
 }
@@ -59,7 +47,7 @@ function renderHand() {
       <span class="card-halo"></span><span class="card-suit">✦</span><span class="card-cost">${card.kind==='diagonal'?'↗':'✧'}</span><span class="card-art">${card.emoji}</span>
       <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span><span class="card-stats"><span class="stat-claw">⚔ ${card.atk}</span><span class="stat-heart">♥ ${card.hp}</span></span></span>
     </button>`;
-  }).join('') || '<div class="empty-hand">Your satchel is empty. The market may yet have a friend.</div>';
+  }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta aleatória por 2 moedas; ela entra no baralho.</div>';
   $('#player-hand').querySelectorAll('.hand-card').forEach((button) => button.addEventListener('click', () => {
     const index = Number(button.dataset.hand);
     state.selected = state.selected === index ? null : index;
@@ -69,12 +57,10 @@ function renderHand() {
   $('#deck-count').textContent = state.deck.length;
 }
 function renderMarket() {
-  $('#market-items').innerHTML = state.market.map((id) => {
-    const card = byId[id];
-    const disabled = state.coins < 2 || state.busy || state.finished;
-    return `<div class="market-item"><span class="market-art" style="--glow:${card.glow}">${card.emoji}</span><span><span class="market-name">${card.name}</span><span class="market-stats">⚔ ${card.atk} &nbsp; ♥ ${card.hp}${card.kind==='diagonal'?' · ↗':''}</span></span><button class="buy-btn" data-buy="${id}" ${disabled?'disabled':''}>◉ 2</button></div>`;
-  }).join('');
-  $('#market-items').querySelectorAll('[data-buy]').forEach((button) => button.addEventListener('click', () => purchase(button.dataset.buy)));
+  const card = byId[state.market];
+  const disabled = state.coins < 2 || state.busy || state.finished;
+  $('#market-items').innerHTML = `<div class="market-item"><span class="market-art" style="--glow:${card.glow}">${card.emoji}</span><span><span class="market-name">${card.name}</span><span class="market-stats">⚔ ${card.atk} &nbsp; ♥ ${card.hp}${card.kind==='diagonal'?' · ↗':''}</span></span><button class="buy-btn" data-buy ${disabled?'disabled':''} aria-label="Comprar ${card.name} por 2 moedas">◉ 2</button></div>`;
+  $('#market-items').querySelector('[data-buy]').addEventListener('click', purchase);
 }
 function render() {
   renderBoard(state.enemy, true); renderBoard(state.player, false); renderHand(); renderMarket();
@@ -93,12 +79,14 @@ function placeSelected(lane) {
   if (state.selected === null || !state.hand[state.selected]) { showToast('Choose a beast from your hand first.'); return; }
   const [cardId] = state.hand.splice(state.selected, 1);
   state.player[lane] = makeUnit(cardId); state.selected = null;
-  
+  render();
 }
-function purchase(id) {
+function purchase() {
   if (state.coins < 2 || state.busy || state.finished) return;
-  state.coins -= 2; state.deck.push(id); state.market = shuffled(CARDS.map(c=>c.id).filter(cardId=>!state.market.includes(cardId))).slice(0,3);
-  
+  state.coins -= 2;
+  state.deck.push(state.market);
+  state.market = shuffled(CARDS.map((card) => card.id))[0];
+  render();
 }
 function draw(player) {
   while (player.hand.length < 5 && player.deck.length) player.hand.push(player.deck.pop());
@@ -248,7 +236,7 @@ function maybeEnemyPurchase() {
   if (state.enemyCoins>=2 && Math.random()<.45) {
     state.enemyCoins-=2;
     const id=shuffled(CARDS.map(card=>card.id))[0]; state.enemyDeck.push(id);
-    state.history.push(`A moonlit peddler sold the Court a ${byId[id].name}.`);
+    state.history.push(`The Hollow Court added a ${byId[id].name} to its deck.`);
   }
 }
 async function endShift() {
