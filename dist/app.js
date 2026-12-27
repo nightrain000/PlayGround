@@ -226,17 +226,28 @@ async function combat(attackerSide) {
   for (let lane = 0; lane < 4; lane++) {
     if (damage[lane] <= 0) continue;
 
+    const targetUnit = targets[lane];
+    if (targetUnit) {
+      targetUnit.hp -= damage[lane];
+    }
+
     if (attackerSide === 'player') {
       const attackerLane = $('#player-board').querySelector(`[data-lane="${lane}"]`);
       attackerLane?.querySelector('.unit-card')?.classList.add('attacking');
       const targetLaneNode = $('#enemy-board').querySelector(`[data-lane="${lane}"]`);
-      targetLaneNode?.querySelector('.unit-card')?.classList.add('hit');
+      const targetCard = targetLaneNode?.querySelector('.unit-card');
+      targetCard?.classList.add('hit');
+      const heart = targetCard?.querySelector('.stat-heart');
+      if (heart && targetUnit) heart.innerHTML = `♥ ${targetUnit.hp}`;
       targetLaneNode?.insertAdjacentHTML('beforeend', `<span class="damage-pop damage-enemy">−${damage[lane]}</span>`);
     } else {
       const attackerLane = $('#enemy-board').querySelector(`[data-lane="${lane}"]`);
       attackerLane?.querySelector('.unit-card')?.classList.add('attacking');
       const targetLaneNode = $('#player-board').querySelector(`[data-lane="${lane}"]`);
-      targetLaneNode?.querySelector('.unit-card')?.classList.add('hit');
+      const targetCard = targetLaneNode?.querySelector('.unit-card');
+      targetCard?.classList.add('hit');
+      const heart = targetCard?.querySelector('.stat-heart');
+      if (heart && targetUnit) heart.innerHTML = `♥ ${targetUnit.hp}`;
       targetLaneNode?.insertAdjacentHTML('beforeend', `<span class="damage-pop damage-player">−${damage[lane]}</span>`);
     }
 
@@ -246,7 +257,6 @@ async function combat(attackerSide) {
   const fallen = [];
   targets.forEach((unit, index) => {
     if (!unit) return;
-    unit.hp -= damage[index];
     if (unit.hp <= 0) fallen.push(index);
   });
 
