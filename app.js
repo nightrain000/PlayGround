@@ -47,7 +47,7 @@ function renderHand() {
       <span class="card-halo"></span><span class="card-suit">✦</span><span class="card-cost">${card.kind==='diagonal'?'↗':'✧'}</span><span class="card-art">${card.emoji}</span>
       <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span><span class="card-stats"><span class="stat-claw">⚔ ${card.atk}</span><span class="stat-heart">♥ ${card.hp}</span></span></span>
     </button>`;
-  }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 2 moedas; ela entra no baralho.</div>';
+  }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 2 moedas para adicioná-la à mão.</div>';
   $('#player-hand').querySelectorAll('.hand-card').forEach((button) => button.addEventListener('click', () => {
     const index = Number(button.dataset.hand);
     state.selected = state.selected === index ? null : index;
@@ -85,9 +85,9 @@ function purchase() {
   const purchasedId = state.market;
   const purchased = byId[purchasedId];
   state.coins -= 2;
-  state.deck.push(purchasedId);
+  state.hand.push(purchasedId);
   state.market = shuffled(CARDS.map((card) => card.id))[0];
-  state.history.push(`You bought a mystery card: ${purchased.name} joined your deck.`);
+  state.history.push(`You bought a mystery card: ${purchased.name} joined your hand.`);
   render();
 }
 function draw(player) {
