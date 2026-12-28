@@ -2,7 +2,7 @@ const CARDS = [
   {id:'rabbit',name:'Coelho',emoji:'🐇',atk:1,hp:3,ability:'Ataca para frente',kind:'regular',glow:'#bd9c79'},
   {id:'bird',name:'Pássaro',emoji:'🐦',atk:1,hp:1,ability:'Ataca para frente',kind:'regular',glow:'#82909b'},
   {id:'squirrel',name:'Esquilo',emoji:'🐿️',atk:1,hp:2,ability:'Ataca para frente',kind:'regular',glow:'#d18e5d'},
-  {id:'rooster',name:'Galo',emoji:'🐓',atk:1,hp:2,ability:'Canta no primeiro turno: +1 ataque aos aliados adjacentes',kind:'regular',glow:'#d7a94f'},
+  {id:'rooster',name:'Galo',emoji:'🐓',atk:1,hp:2,ability:'Clique no tabuleiro: +1 ataque aos aliados adjacentes',kind:'regular',glow:'#d7a94f'},
   {id:'duck',name:'Pato',emoji:'🦆',atk:1,hp:4,ability:'Ataca para frente',kind:'regular',glow:'#718778',unlocked:false},
   {id:'goose',name:'Ganso',emoji:'🪿',atk:2,hp:3,ability:'Ataca para frente',kind:'regular',glow:'#a8a58f',unlocked:false},
   {id:'dove',name:'Pomba',emoji:'🕊️',atk:0,hp:1,ability:'Ao morrer, cura o aliado com menos vida',kind:'regular',glow:'#c7ccd0',unlocked:false}
@@ -20,7 +20,7 @@ let state;
 let toastTimer;
 const $ = (selector) => document.querySelector(selector);
 
-function makeUnit(cardId) { const card = byId[cardId]; return { uid: `${cardId}-${Math.random().toString(36).slice(2,8)}`, card, hp: card.hp, roosterTurnReady: card.id === 'rooster' }; }
+function makeUnit(cardId) { const card = byId[cardId]; return { uid: `${cardId}-${Math.random().toString(36).slice(2,8)}`, card, hp: card.hp, roosterBuff: false }; }
 function makeBoss() { return { uid:`plain-horse-${Math.random().toString(36).slice(2,8)}`, card:PLAIN_BOSS, hp:PLAIN_BOSS.hp }; }
 function shuffled(items) { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
 
@@ -28,24 +28,17 @@ function getEnemyDeckForPhase(phase) {
   if (phase % 10 === 0) return [];
   if (phase <= 3) return ['bird','bird','squirrel','squirrel','rabbit','rabbit'];
 
-  const progression = {
-    4: ['bird','bird','squirrel','squirrel','rabbit','rabbit','bird'],
-    5: ['bird','bird','squirrel','squirrel','rabbit','rabbit','bird','squirrel'],
-    6: ['bird','bird','squirrel','squirrel','rabbit','rabbit','bird','squirrel','rabbit'],
-    7: ['bird','bird','squirrel','squirrel','rabbit','rabbit','bird','squirrel','rabbit','bird'],
-    8: ['bird','bird','squirrel','squirrel','rabbit','rabbit','bird','squirrel','rabbit','bird','squirrel'],
-    9: ['bird','bird','squirrel','squirrel','rabbit','rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit']
-  };
+  const deck = ['bird','bird','squirrel','squirrel','rabbit','rabbit'];
+  if (phase >= 4) deck.push('duck','duck');
+  if (phase >= 6) deck.push('goose','goose');
+  if (phase >= 9) deck.push('dove','dove');
 
-  if (phase <= 9) return progression[phase];
-
-  const cycleDeck = ['bird','bird','squirrel','squirrel','rabbit','rabbit'];
-  let extra = 0;
-  for (let current = 4; current < phase; current++) {
-    if (current % 2 === 0 || current % 3 === 0) extra++;
+  // Depois da introdução inicial, novas espécies continuam aparecendo em ciclos
+  // de duas ou três fases, sem alterar as três primeiras batalhas.
+  for (let current = 12; current <= phase; current++) {
+    if (current % 2 === 0) deck.push(['duck','goose','dove'][((current - 12) / 2) % 3]);
   }
-  for (let i = 0; i < extra; i++) cycleDeck.push(ENEMY_CARD_IDS[i % ENEMY_CARD_IDS.length]);
-  return cycleDeck;
+  return deck;
 }
 
 function makeRouteMap() {
@@ -151,7 +144,14 @@ function renderBoard(board, opponent=false) {
   container.innerHTML = board.map((unit,index) => `<button class="lane ${unit?'occupied':'empty'} ${!opponent && state.selected && !unit && !state.busy && !state.finished?'open-target':''} ${!opponent && state.sacrificing && unit?'sacrificable':''}" data-lane="${index}" ${opponent?'disabled':''} aria-label="${opponent?'Opponent':'Your'} lane ${index+1}${unit?`: ${unit.card.name}, ${unit.hp} life`:': empty'}">
     <span class="lane-number">0${index+1}</span>${unit?renderUnit(unit,opponent,true):'<span class="slot-empty">✧</span>'}
   </button>`).join('');
-  if (!opponent) container.querySelectorAll('.lane').forEach((lane) => lane.addEventListener('click', () => placeSelected(Number(lane.dataset.lane))));
+  if (!opponent) container.querySelectorAll('.lane').forEach((lane) => lane.addEventListener('click', () => {
+    const laneIndex = Number(lane.dataset.lane);
+    if (board[laneIndex]?.card.id === 'rooster') {
+      singWithRooster(laneIndex);
+      return;
+    }
+    placeSelected(laneIndex);
+  }));
 }
 function renderEnemyReserve() {
   const container = $('#enemy-reserve-board');
@@ -205,9 +205,21 @@ function setupEncounter() {
     state.enemyHand = state.enemyDeck.splice(0, 5);
   }
 
-  // A phase begins with an empty battlefield and an empty forecast.
-  // The Court places its first forecast card immediately.
-  enemyTurn();
+  // O encontro começa com duas criaturas já colocadas na previsão.
+  // Elas avançam na primeira rodada de combate inimigo, sem atacar antes disso.
+  if (state.phase % 10 !== 0) {
+    const initialDeck = shuffled(getEnemyDeckForPhase(state.phase));
+    state.enemyHand = initialDeck.splice(0, 5);
+    state.enemyDeck = initialDeck;
+    const lanes = shuffled([0, 1, 2, 3]).slice(0, 2);
+    lanes.forEach(lane => {
+      if (!state.enemyHand.length) return;
+      const id = state.enemyHand.shift();
+      state.enemyReserve[lane] = makeUnit(id);
+    });
+  } else {
+    state.enemyReserve[1] = makeBoss();
+  }
 }
 
 function render() {
@@ -356,6 +368,25 @@ function showPhasePopup(phase) {
   window.clearTimeout(popup.hideTimer);
   popup.hideTimer = window.setTimeout(() => popup.classList.remove('visible'), 1800);
 }
+function singWithRooster(lane) {
+  if (state.busy || state.finished) return;
+  const unit = state.player[lane];
+  if (!unit || unit.card.id !== 'rooster') return;
+
+  let buffed = 0;
+  [-1, 1].forEach(offset => {
+    const ally = state.player[lane + offset];
+    if (ally && ally.card.id !== 'rooster' && !ally.roosterBuff) {
+      ally.roosterBuff = true;
+      buffed++;
+    }
+  });
+
+  showToast(buffed
+    ? `O Galo cantou: ${buffed} aliado${buffed > 1 ? 's receberam' : ' recebeu'} +1 ataque.`
+    : 'O canto do Galo não encontrou aliados adjacentes novos.');
+  render();
+}
 function placeSelected(lane) {
   if (state.busy || state.finished) return;
   const turnLimit = state.round === 1 ? 1 : 2;
@@ -463,28 +494,29 @@ function enemyTurn() {
     return;
   }
 
-  const choice = chooseEnemyPlay();
-  if (!choice) return;
-  const [id] = state.enemyHand.splice(choice.handIndex,1);
-  state.enemyReserve[choice.lane] = makeUnit(id);
+  // Na primeira rodada, as cartas já estavam na previsão no início da fase;
+  // neste momento o tabuleiro avança sem criar previsões adicionais.
+  if (state.round === 1) return;
+
+  const freeReserveLanes = state.enemyReserve
+    .map((unit, lane) => unit ? null : lane)
+    .filter(lane => lane !== null);
+  if (!freeReserveLanes.length) return;
+
+  if (!state.enemyHand.length && state.enemyDeck.length) {
+    state.enemyHand = state.enemyDeck.splice(0, 5);
+  }
+  if (!state.enemyHand.length) return;
+
+  const lane = freeReserveLanes[Math.floor(Math.random() * freeReserveLanes.length)];
+  const handIndex = Math.floor(Math.random() * state.enemyHand.length);
+  const [id] = state.enemyHand.splice(handIndex, 1);
+  state.enemyReserve[lane] = makeUnit(id);
 }
 async function combat(attackerSide) {
   const damage = Array(4).fill(0);
   const attackers = attackerSide === 'player' ? state.player : state.enemy;
   const targets = attackerSide === 'player' ? state.enemy : state.player;
-  const clearRoosterBuffs = () => attackers.forEach(unit => { if (unit) unit.roosterBuff = false; });
-
-  clearRoosterBuffs();
-
-  attackers.forEach((unit, lane) => {
-    if (unit?.card.id !== 'rooster' || !unit.roosterTurnReady) return;
-    [-1, 1].forEach(offset => {
-      const ally = attackers[lane + offset];
-      if (ally) ally.roosterBuff = true;
-    });
-    unit.roosterTurnReady = false;
-  });
-  render();
 
   for (let lane = 0; lane < 4; lane++) {
     const attacker = attackers[lane];
@@ -514,7 +546,6 @@ async function combat(attackerSide) {
         window.setTimeout(() => laneNode?.querySelector('.coin-pop')?.remove(), 1100);
       }
       if (checkScoreWinner()) {
-        clearRoosterBuffs();
         render();
         return;
       }
@@ -522,7 +553,6 @@ async function combat(attackerSide) {
   }
 
   if (!damage.some(Boolean)) {
-    clearRoosterBuffs();
     render();
     await new Promise(resolve => setTimeout(resolve, 260));
     return;
@@ -594,7 +624,6 @@ async function combat(attackerSide) {
       flashScoreGain('enemy');
     }
   });
-  clearRoosterBuffs();
   render();
   checkScoreWinner();
 }
@@ -741,11 +770,9 @@ async function endShift() {
 
     await new Promise(resolve => setTimeout(resolve, 260));
 
-    if (state.round > 1) {
-      advanceEnemyReserve();
-      render();
-      await new Promise(resolve => setTimeout(resolve, 260));
-    }
+    advanceEnemyReserve();
+    render();
+    await new Promise(resolve => setTimeout(resolve, 260));
 
     enemyTurn();
     render();
