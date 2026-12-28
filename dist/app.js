@@ -15,13 +15,13 @@ const PLAIN_BOSS = {id:'plain-horse',name:'Cavalo da Planície',emoji:'🐴',atk
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
 const PLAYER_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
 const INITIAL_PLAYER_DECK = ['rabbit','rabbit','bird','bird','squirrel','squirrel'];
-const SCORE_TO_WIN = 20;
+const SCORE_TO_WIN = 30;
 const PHASES_PER_BIOME = 20;
 const BIOMES = [
   'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
   'Montanhas de Gelo', 'Oceano', 'Profundo Oceano', 'Abismo'
 ];
-const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * 9;
+const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * BIOMES.length;
 const BRIARN_CARD_IDS = ['duck', 'goose', 'dove', 'rooster'];
 function makeBriarnPhaseOffsets() {
   const offsetsByBiome = Array.from({ length: BIOMES.length }, () => []);
@@ -266,7 +266,7 @@ function renderHand() {
   if (!hand) return;
   hand.innerHTML = state.hand.map((id, index) => {
     const card = byId[id];
-    const turnLimit = state.round === 1 ? 1 : 2;
+    const turnLimit = 1;
     const cannotPlay = state.busy || state.finished || state.playerPlaysThisTurn >= turnLimit;
     return `<button class="hand-card ${state.selected===index?'selected':''} ${cannotPlay?'unavailable':''}" data-hand="${index}" style="--glow:${card.glow}" aria-label="${card.name}, ${card.atk} attack, ${card.hp} life, ${card.ability}${state.selected===index?', selected':''}${cannotPlay?', indisponível neste turno':''}" ${cannotPlay?'disabled':''}>
       <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">↑</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
@@ -565,11 +565,9 @@ function singWithRooster(lane) {
 }
 function placeSelected(lane) {
   if (state.busy || state.finished) return;
-  const turnLimit = state.round === 1 ? 1 : 2;
+  const turnLimit = 1;
   if (state.playerPlaysThisTurn >= turnLimit) {
-    showToast(state.round === 1
-      ? 'No primeiro turno você pode colocar apenas 1 carta.'
-      : 'Limite deste turno: 2 cartas.');
+    showToast('Limite deste turno: 1 carta.');
     return;
   }
   if (state.sacrificing) {
