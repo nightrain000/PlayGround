@@ -6,6 +6,8 @@ const CARDS = [
 ];
 const PLAIN_BOSS = {id:'plain-horse',name:'Cavalo da Planície',emoji:'🐴',atk:3,hp:30,ability:'Ataca a menor vida',kind:'boss',glow:'#c5a86d'};
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
+const PLAYER_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
+const ENEMY_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
 const BIOMES = [
   'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
   'Montanhas de Gelo', 'Oceano', 'Profundo Oceano', 'Abismo'
@@ -126,7 +128,7 @@ function newGame() {
     deck: shuffled(['rabbit','rabbit','bird','bird','squirrel','squirrel']),
     enemyHand: ['squirrel','rabbit','bird','squirrel','rabbit'],
     enemyDeck: shuffled(['bird','squirrel','rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit','bird']),
-    market: shuffled(CARDS.map((card) => card.id))[0], log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
+    market: shuffled(PLAYER_CARD_IDS)[0], log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
   };
   while (state.hand.length < 5 && state.deck.length) state.hand.push(state.deck.pop());
   setupEncounter();
@@ -197,7 +199,7 @@ function setupEncounter() {
     const open = [0,1,2,3];
     for (let i = 0; i < enemyCount; i++) {
       const lane = open.splice(Math.floor(Math.random() * open.length), 1)[0];
-      state.enemyReserve[lane] = makeUnit(shuffled(CARDS.map(card => card.id))[0]);
+      state.enemyReserve[lane] = makeUnit(shuffled(ENEMY_CARD_IDS)[0]);
     }
   }
 }
@@ -365,7 +367,7 @@ function purchase() {
   const purchased = byId[purchasedId];
   state.coins -= 3;
   state.hand.push(purchasedId);
-  state.market = shuffled(CARDS.map((card) => card.id))[0];
+  state.market = shuffled(PLAYER_CARD_IDS)[0];
   state.history.push(`You bought a mystery card: ${purchased.name} joined your hand.`);
   render();
 }
@@ -654,7 +656,7 @@ function showMatchResult(result) {
 function maybeEnemyPurchase() {
   if (state.enemyCoins>=3 && Math.random()<.45) {
     state.enemyCoins-=3;
-    const id=shuffled(CARDS.map(card=>card.id))[0]; state.enemyDeck.push(id);
+    const id=shuffled(ENEMY_CARD_IDS)[0]; state.enemyDeck.push(id);
     state.history.push(`The Hollow Court added a ${byId[id].name} to its deck.`);
   }
 }
