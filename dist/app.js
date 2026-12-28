@@ -204,8 +204,6 @@ function setupEncounter() {
   state.round = 1;
   state.lifeCoins = 0;
   state.enemyLifeCoins = 0;
-  state.silverCoins = 0;
-  state.enemySilverCoins = 0;
 
   if (state.phase % 10 === 0) {
     state.enemyDeck = [];
@@ -339,6 +337,7 @@ function completePhaseAndAdvance() {
   if (!state.completedPhases.includes(state.phase)) {
     state.completedPhases.push(state.phase);
   }
+  state.silverCoins += state.coins;
   state.coins = 0;
 
   let victory = $('#phase-victory');
@@ -708,9 +707,7 @@ function chooseMapRoute() {
   state.enemy = [null, null, null, null];
   state.enemyReserve = [null, null, null, null];
   state.coins = 0;
-  state.silverCoins = 0;
   state.lifeCoins = 0;
-  state.enemySilverCoins = 0;
   state.enemyLifeCoins = 0;
   state.score = 0;
   state.enemyScore = 0;
