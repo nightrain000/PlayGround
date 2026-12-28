@@ -109,7 +109,7 @@ function showBiomeMap() {
 }
 function newGame() {
   state = {
-    round: 1, phase: 1, playerPlaysThisTurn: 0, coins: 0, lifeCoins: 0, enemyCoins: 0, enemyLifeCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
+    round: 1, phase: 1, playerPlaysThisTurn: 0, coins: 0, silverCoins: 0, lifeCoins: 0, enemyCoins: 0, enemySilverCoins: 0, enemyLifeCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
     completedPhases: [], pendingPhase: null, routeMap: makeRouteMap(), routeIndex: 0,
     player: [null, null, null, null],
     enemy: [null, null, null, null],
@@ -202,6 +202,10 @@ function setupEncounter() {
   state.score = 0;
   state.enemyScore = 0;
   state.round = 1;
+  state.lifeCoins = 0;
+  state.enemyLifeCoins = 0;
+  state.silverCoins = 0;
+  state.enemySilverCoins = 0;
 
   if (state.phase % 10 === 0) {
     state.enemyDeck = [];
@@ -231,8 +235,10 @@ function setupEncounter() {
 function render() {
   renderBoard(state.enemy, true); renderEnemyReserve(); renderBoard(state.player, false); renderHand(); renderMarket();
   if ($('#coin-count')) $('#coin-count').textContent = state.coins;
+  if ($('#silver-count')) $('#silver-count').textContent = state.silverCoins;
   if ($('#life-count')) $('#life-count').textContent = state.lifeCoins;
   if ($('#enemy-coin-count')) $('#enemy-coin-count').textContent = state.enemyCoins;
+  if ($('#enemy-silver-count')) $('#enemy-silver-count').textContent = state.enemySilverCoins;
   if ($('#enemy-life-count')) $('#enemy-life-count').textContent = state.enemyLifeCoins;
   if ($('#score-count')) $('#score-count').textContent = state.score;
   if ($('#enemy-score-count')) $('#enemy-score-count').textContent = state.enemyScore;
@@ -702,6 +708,10 @@ function chooseMapRoute() {
   state.enemy = [null, null, null, null];
   state.enemyReserve = [null, null, null, null];
   state.coins = 0;
+  state.silverCoins = 0;
+  state.lifeCoins = 0;
+  state.enemySilverCoins = 0;
+  state.enemyLifeCoins = 0;
   state.score = 0;
   state.enemyScore = 0;
   state.hand = [];
