@@ -46,7 +46,7 @@ function makeRouteMap() {
     const row = index;
     return {
       x: 500,
-      y: 50 + row * 100
+      y: 45 + row * (910 / 9)
     };
   });
 
