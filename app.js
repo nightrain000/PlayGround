@@ -116,7 +116,7 @@ function showBiomeMap() {
 }
 function newGame() {
   state = {
-    round: 1, phase: 1, coins: 0, silverCoins: 0, enemyCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
+    round: 1, phase: 1, playerPlaysThisTurn: 0, coins: 0, silverCoins: 0, enemyCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
     completedPhases: [], pendingPhase: null, routeMap: makeRouteMap(), routeIndex: 0,
     player: [null, null, null, null],
     enemy: [null, null, null, null],
@@ -192,27 +192,22 @@ function setupEncounter() {
   state.enemy = [null, null, null, null];
   state.enemyReserve = [null, null, null, null];
   state.player = [null, null, null, null];
+  state.playerPlaysThisTurn = 0;
   state.score = 0;
   state.enemyScore = 0;
+  state.round = 1;
 
   if (state.phase % 10 === 0) {
-    state.enemyReserve[1] = makeBoss();
     state.enemyDeck = [];
     state.enemyHand = [];
   } else {
     state.enemyDeck = shuffled(getEnemyDeckForPhase(state.phase));
     state.enemyHand = state.enemyDeck.splice(0, 5);
-
-    const enemyCount = state.phase <= 3
-      ? Math.min(2, state.enemyHand.length)
-      : Math.min(4, 2 + Math.floor((state.phase - 4) / 2));
-    const open = [0,1,2,3];
-    for (let i = 0; i < enemyCount; i++) {
-      const lane = open.splice(i % open.length, 1)[0];
-      const id = state.enemyHand[i % state.enemyHand.length];
-      state.enemyReserve[lane] = makeUnit(id);
-    }
   }
+
+  // A phase begins with an empty battlefield and an empty forecast.
+  // The Court places its first forecast card immediately.
+  enemyTurn();
 }
 
 function render() {
@@ -363,6 +358,13 @@ function showPhasePopup(phase) {
 }
 function placeSelected(lane) {
   if (state.busy || state.finished) return;
+  const turnLimit = state.round === 1 ? 1 : 2;
+  if (state.playerPlaysThisTurn >= turnLimit) {
+    showToast(state.round === 1
+      ? 'No primeiro turno você pode colocar apenas 1 carta.'
+      : 'Limite deste turno: 2 cartas.');
+    return;
+  }
   if (state.sacrificing) {
     if (!state.player[lane]) { showToast('Selecione uma criatura no tabuleiro.'); return; }
     state.player[lane] = null;
@@ -378,7 +380,9 @@ function placeSelected(lane) {
   if (state.player[lane]) { showToast('That lane is already occupied.'); return; }
   if (state.selected === null || !state.hand[state.selected]) { showToast('Choose a beast from your hand first.'); return; }
   const [cardId] = state.hand.splice(state.selected, 1);
-  state.player[lane] = makeUnit(cardId); state.selected = null;
+  state.player[lane] = makeUnit(cardId);
+  state.playerPlaysThisTurn++;
+  state.selected = null;
   render();
 }
 function purchase() {
@@ -452,9 +456,13 @@ function advanceEnemyReserve() {
 
 function enemyTurn() {
   if (state.phase % 10 === 0) {
-    bossTurn();
+    if (state.enemyReserve.every(unit => !unit) && state.enemy.every(unit => !unit)) {
+      state.enemyReserve[1] = makeBoss();
+    }
+    if (state.round > 1) bossTurn();
     return;
   }
+
   const choice = chooseEnemyPlay();
   if (!choice) return;
   const [id] = state.enemyHand.splice(choice.handIndex,1);
@@ -732,6 +740,13 @@ async function endShift() {
     }
 
     await new Promise(resolve => setTimeout(resolve, 260));
+
+    if (state.round > 1) {
+      advanceEnemyReserve();
+      render();
+      await new Promise(resolve => setTimeout(resolve, 260));
+    }
+
     enemyTurn();
     render();
     await new Promise(resolve => setTimeout(resolve, 420));
@@ -741,12 +756,8 @@ async function endShift() {
     await new Promise(resolve => setTimeout(resolve, 260));
     if (checkPostEnemyCombat()) return;
 
-    // Units stay in preparation through the Court's combat, so they cannot attack
-    // on the same turn they are played or deployed from the reserve.
-    advanceEnemyReserve();
-    render();
-
     state.round++;
+    state.playerPlaysThisTurn = 0;
     drawEnemyAfterRound();
     maybeEnemyPurchase();
   } catch (error) {
