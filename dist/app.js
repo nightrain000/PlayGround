@@ -42,13 +42,11 @@ function getEnemyDeckForPhase(phase) {
 }
 
 function makeRouteMap() {
-  const points = Array.from({ length: 10 }, (_, index) => {
-    const row = index;
-    return {
-      x: 500,
-      y: 45 + row * (910 / 9)
-    };
-  });
+  const routeX = [500, 790, 570, 210, 430, 760, 520, 180, 410, 810];
+  const points = Array.from({ length: 10 }, (_, index) => ({
+    x: routeX[index],
+    y: 35 + index * (930 / 9)
+  }));
 
   return {
     points,
