@@ -19,7 +19,7 @@ const SCORE_TO_WIN = 1; // Temporário para depuração.
 const PHASES_PER_BIOME = 20;
 const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * 9;
 const BRIARN_CARD_IDS = ['duck', 'goose', 'dove', 'rooster'];
-const BRIARN_PHASE_OFFSETS = [3, 12];
+const BRIARN_PHASE_OFFSETS = [3];
 const ENEMY_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
 const BIOMES = [
   'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
@@ -247,7 +247,7 @@ function renderAnimalShop() {
   const stock = $('#animal-shop-stock');
   if (!stock) return;
   if (state.animalShopStock === null) {
-    state.animalShopStock = Array.from({ length: 3 }, () => BRIARN_CARD_IDS[Math.floor(Math.random() * BRIARN_CARD_IDS.length)]);
+    state.animalShopStock = shuffled(BRIARN_CARD_IDS).slice(0, 3);
   }
   const silverCount = $('#shop-life-count');
   if (silverCount) silverCount.textContent = state.silverCoins;
