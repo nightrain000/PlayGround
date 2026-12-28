@@ -395,7 +395,6 @@ function advanceEnemyReserve() {
 }
 
 function enemyTurn() {
-  advanceEnemyReserve();
   if (state.phase % 10 === 0) {
     bossTurn();
     return;
@@ -627,6 +626,12 @@ async function endShift() {
 
   await new Promise(resolve => setTimeout(resolve, 260));
   if (checkPostEnemyCombat()) return;
+
+  // Units stay in preparation through the Court's combat, so they cannot attack
+  // on the same turn they are played or deployed from the reserve.
+  advanceEnemyReserve();
+  render();
+
   state.round++;
   drawEnemyAfterRound();
   maybeEnemyPurchase();
