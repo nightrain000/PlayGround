@@ -178,10 +178,10 @@ function targetLane(attacker, lane, otherBoard) {
   return null;
 }
 function chooseEnemyPlay() {
-  const open = state.enemy.map((unit,index)=>unit?null:index).filter(index=>index!==null);
+  const open = state.enemyReserve.map((unit,index)=>unit?null:index).filter(index=>index!==null);
   if (!open.length || !state.enemyHand.length) return null;
   const cardOrder = state.enemyHand.map((id,index)=>({id,index,card:byId[id]})).sort((a,b)=> (b.card.atk*1.2+b.card.hp*.4)-(a.card.atk*1.2+a.card.hp*.4));
-  let pick = cardOrder[0];
+  const pick = cardOrder[0];
   const desired = open.map(index=>({index, score:(state.player[index]?4:0)+(state.player[index]?.card.atk||0)*.4+Math.random()})).sort((a,b)=>b.score-a.score)[0].index;
   return {handIndex:pick.index,lane:desired};
 }
@@ -212,7 +212,27 @@ function bossTurn() {
   }
 }
 
+function advanceEnemyReserve() {
+  for (let lane = 0; lane < 4; lane++) {
+    const reserveUnit = state.enemyReserve[lane];
+    if (!reserveUnit) continue;
+
+    if (!state.enemy[lane]) {
+      state.enemy[lane] = reserveUnit;
+      state.enemyReserve[lane] = null;
+      continue;
+    }
+
+    const openLane = state.enemy.findIndex((unit, index) => !unit && index !== lane);
+    if (openLane >= 0) {
+      state.enemy[openLane] = reserveUnit;
+      state.enemyReserve[lane] = null;
+    }
+  }
+}
+
 function enemyTurn() {
+  advanceEnemyReserve();
   if (state.phase % 10 === 0) {
     bossTurn();
     return;
@@ -220,7 +240,7 @@ function enemyTurn() {
   const choice = chooseEnemyPlay();
   if (!choice) return;
   const [id] = state.enemyHand.splice(choice.handIndex,1);
-  state.enemy[choice.lane] = makeUnit(id);
+  state.enemyReserve[choice.lane] = makeUnit(id);
 }
 async function combat(attackerSide) {
   const damage = Array(4).fill(0);
@@ -355,6 +375,26 @@ function checkPlayerTurnEnd() {
   return true;
 }
 
+function checkPostEnemyCombat() {
+  const playerAlive = countBeasts(state.player) > 0;
+  const enemyAlive = countBeasts(state.enemy) > 0;
+
+  if (playerAlive && enemyAlive) return false;
+
+  state.selected = null;
+  state.finished = true;
+  state.busy = false;
+  if (!playerAlive && !enemyAlive) {
+    showMatchResult('draw');
+  } else if (!playerAlive) {
+    showMatchResult('loss');
+  } else {
+    showMatchResult('win');
+  }
+  render();
+  return true;
+}
+
 function showMatchResult(result) {
   const dialog = $('#result-dialog');
   const seal = $('#result-seal');
@@ -405,6 +445,7 @@ async function endShift() {
   await combat('enemy');
 
   await new Promise(resolve => setTimeout(resolve, 260));
+  if (checkPostEnemyCombat()) return;
   state.round++;
   drawEnemyAfterRound();
   maybeEnemyPurchase();
