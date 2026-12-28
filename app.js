@@ -57,24 +57,34 @@ function renderBiomeMap() {
   }
   const dots = state.routeMap.points.map((point, index) => {
     const isBoss = index === 9;
+    const absolutePhase = start + index;
+    const isCompleted = state.completedPhases.includes(absolutePhase);
     const isCurrent = state.routeIndex === index;
     const isAvailable = index === nextIndex && state.routeIndex < 0;
-    const isCleared = index < state.routeIndex;
+    const isCleared = isCompleted || index < state.routeIndex;
     const clickableStart = isAvailable;
     const label = isBoss ? '🐴' : String(index + 1);
-    return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCurrent ? 'current' : ''} ${isCleared ? 'cleared' : ''} ${clickableStart ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 240 * 100}%" ${clickableStart ? 'data-map-start aria-label="Entrar na próxima região, fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + (start + index) + (isBoss ? ', cavalo-chefe' : '') + '"'}>${label}</button>`;
+    return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCurrent ? 'current' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${clickableStart ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 240 * 100}%" ${clickableStart ? 'data-map-start aria-label="Entrar na próxima região, fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
   }).join('');
   map.innerHTML = `<svg class="map-lines" viewBox="0 0 1000 240" role="img" aria-label="Trilha com dez etapas">${paths.join('')}</svg>${dots}`;
 }
 function showBiomeMap() {
   renderBiomeMap();
   const dialog = $('#map-dialog');
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) {
+    dialog.classList.remove('map-ready');
+    dialog.showModal();
+    dialog.classList.add('map-opening');
+    window.setTimeout(() => {
+      dialog.classList.remove('map-opening');
+      dialog.classList.add('map-ready');
+    }, 900);
+  }
 }
 function newGame() {
   state = {
-    round: 1, phase: 1, coins: 0, enemyCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
-    pendingPhase: null, routeMap: makeRouteMap(), routeIndex: 0,
+    round: 1, phase: 1, coins: 0, silverCoins: 0, enemyCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
+    completedPhases: [], pendingPhase: null, routeMap: makeRouteMap(), routeIndex: 0,
     player: [null, null, null, null],
     enemy: [null, null, null, null],
     enemyReserve: [null, null, null, null],
@@ -158,6 +168,7 @@ function setupEncounter() {
 function render() {
   renderBoard(state.enemy, true); renderEnemyReserve(); renderBoard(state.player, false); renderHand(); renderMarket();
   $('#coin-count').textContent = state.coins;
+  $('#silver-count').textContent = state.silverCoins;
   $('#score-count').textContent = state.score;
   $('#enemy-score-count').textContent = state.enemyScore;
   $('#score-count')?.closest('.score-purse')?.classList.toggle('score-ready', state.score >= 10);
@@ -207,9 +218,7 @@ function checkScoreWinner() {
       showMatchResult('win');
       render();
     } else {
-      state.transitioning = true;
-      state.busy = false;
-      advanceEncounter();
+      completePhaseAndAdvance();
     }
     return true;
   }
@@ -221,6 +230,42 @@ function checkScoreWinner() {
   }
   return false;
 }
+function completePhaseAndAdvance() {
+  if (state.transitioning) return;
+  state.transitioning = true;
+  state.busy = true;
+  state.selected = null;
+  state.sacrificing = false;
+
+  if (!state.completedPhases.includes(state.phase)) {
+    state.completedPhases.push(state.phase);
+  }
+  state.silverCoins += state.coins;
+  state.coins = 0;
+
+  let victory = $('#phase-victory');
+  if (!victory) {
+    victory = document.createElement('div');
+    victory.id = 'phase-victory';
+    victory.className = 'phase-victory';
+    victory.setAttribute('role', 'status');
+    victory.setAttribute('aria-live', 'polite');
+    victory.innerHTML = '<span class="phase-victory-seal">✦</span><b>VOCÊ VENCEU</b><small>Conquistou a fase <strong></strong></small><em>0 moedas de prata</em>';
+    document.body.appendChild(victory);
+  }
+  victory.querySelector('small strong').textContent = String(state.phase).padStart(2, '0');
+  victory.querySelector('em').textContent = `${state.silverCoins} moedas de prata`;
+  victory.classList.remove('visible');
+  void victory.offsetWidth;
+  victory.classList.add('visible');
+  render();
+
+  window.setTimeout(() => {
+    victory.classList.remove('visible');
+    advanceEncounter();
+  }, 1700);
+}
+
 function showPhasePopup(phase) {
   let popup = $('#phase-popup');
   if (!popup) {
@@ -478,6 +523,7 @@ function advanceEncounter() {
 }
 function chooseMapRoute() {
   if (!state.pendingPhase || !state.transitioning) return;
+  if (!$('#map-dialog').classList.contains('map-ready')) return;
   state.phase = state.pendingPhase;
   state.pendingPhase = null;
   state.routeIndex = (state.phase - 1) % 10;
@@ -490,8 +536,12 @@ function chooseMapRoute() {
   state.player = [null, null, null, null];
   state.enemy = [null, null, null, null];
   state.enemyReserve = [null, null, null, null];
+  state.coins = 0;
   state.score = 0;
   state.enemyScore = 0;
+  state.hand = [];
+  state.deck = shuffled(['rabbit','rabbit','bird','bird','squirrel','squirrel']);
+  while (state.hand.length < 5 && state.deck.length) state.hand.push(state.deck.pop());
   setupEncounter();
   say(state.phase % 10 === 0
     ? 'Um chefe entrou no campo. Derrote-o para avançar ao próximo bioma.'
