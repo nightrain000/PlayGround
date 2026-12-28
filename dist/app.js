@@ -373,12 +373,7 @@ async function combat(attackerSide) {
     }
   });
   render();
-  if (attackerSide === 'player') {
-    if (checkScoreWinner()) return;
-    checkWinner();
-  } else {
-    checkScoreWinner();
-  }
+  checkScoreWinner();
 }
 function advanceEncounter() {
   if (state.phase % 10 === 0) {
@@ -411,47 +406,14 @@ function advanceEncounter() {
 }
 
 function checkWinner() {
-  if (checkScoreWinner()) return true;
-  if (countBeasts(state.enemy) > 0) return false;
-
-  state.selected = null;
-  state.finished = false;
-  state.transitioning = true;
-  state.busy = true;
-  window.setTimeout(advanceEncounter, 500);
-  return true;
+  return checkScoreWinner();
 }
 function checkPlayerTurnEnd() {
-  if (checkScoreWinner()) return true;
-  if (countBeasts(state.player) > 0) return false;
-
-  state.selected = null;
-  state.finished = true;
-  showMatchResult('loss');
-  render();
-  return true;
+  return checkScoreWinner();
 }
 
 function checkPostEnemyCombat() {
-  if (checkScoreWinner()) return true;
-
-  const playerAlive = countBeasts(state.player) > 0;
-  const enemyAlive = countBeasts(state.enemy) > 0;
-
-  if (playerAlive && enemyAlive) return false;
-
-  state.selected = null;
-  state.finished = true;
-  state.busy = false;
-  if (!playerAlive && !enemyAlive) {
-    showMatchResult('draw');
-  } else if (!playerAlive) {
-    showMatchResult('loss');
-  } else {
-    showMatchResult('win');
-  }
-  render();
-  return true;
+  return checkScoreWinner();
 }
 
 function showMatchResult(result) {
