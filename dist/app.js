@@ -293,15 +293,28 @@ async function combat(attackerSide) {
     const target = targetLane(attacker, lane, targets);
     if (target !== null) {
       damage[target] += attacker.card.atk;
-    } else if (attackerSide === 'player') {
-      state.coins++;
-      state.score = Math.min(10, state.score + 1);
-      const laneNode = $('#enemy-board').querySelector(`[data-lane="${lane}"]`);
-      laneNode?.classList.add('coin-earned');
-      laneNode?.insertAdjacentHTML('beforeend', '<span class="coin-pop" aria-hidden="true"><b>◉</b><em>+1</em></span>');
-      flashScoreGain('player');
-      window.setTimeout(() => laneNode?.classList.remove('coin-earned'), 900);
-      window.setTimeout(() => laneNode?.querySelector('.coin-pop')?.remove(), 1100);
+    } else {
+      const laneNode = attackerSide === 'player'
+        ? $('#enemy-board').querySelector(`[data-lane="${lane}"]`)
+        : $('#player-board').querySelector(`[data-lane="${lane}"]`);
+      if (attackerSide === 'player') {
+        state.coins++;
+        state.score = Math.min(10, state.score + 1);
+        laneNode?.classList.add('coin-earned');
+        laneNode?.insertAdjacentHTML('beforeend', '<span class="coin-pop" aria-hidden="true"><b>◉</b><em>+1</em></span>');
+        flashScoreGain('player');
+        window.setTimeout(() => laneNode?.classList.remove('coin-earned'), 900);
+        window.setTimeout(() => laneNode?.querySelector('.coin-pop')?.remove(), 1100);
+      } else {
+        state.enemyCoins++;
+        state.enemyScore = Math.min(10, state.enemyScore + 1);
+        laneNode?.classList.add('coin-earned');
+        laneNode?.insertAdjacentHTML('beforeend', '<span class="coin-pop" aria-hidden="true"><b>◉</b><em>+1</em></span>');
+        flashScoreGain('enemy');
+        window.setTimeout(() => laneNode?.classList.remove('coin-earned'), 900);
+        window.setTimeout(() => laneNode?.querySelector('.coin-pop')?.remove(), 1100);
+      }
+      if (checkScoreWinner()) return;
     }
   }
 
