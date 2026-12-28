@@ -71,7 +71,11 @@ function renderBiomeMap() {
   const pendingIndex = (state.pendingPhase - start);
   const biome = biomeForPhase(state.pendingPhase);
   if (title) title.textContent = `${biome} · fases ${start}–${start + 9}`;
-  if (copy) copy.textContent = `Clique na fase ${state.pendingPhase} para entrar nela${state.pendingPhase % 10 === 0 ? ' · confronto do cavalo-chefe' : ''}.`;
+  if (copy) {
+    copy.textContent = state.nextShopPhase === state.pendingPhase
+      ? `Briarn substitui a fase ${state.pendingPhase}. Complete a fase anterior para visitar a loja.`
+      : `Clique na fase ${state.pendingPhase} para entrar nela${state.pendingPhase % 10 === 0 ? ' · confronto do cavalo-chefe' : ''}.`;
+  }
 
   const paths = [];
   for (let index = 0; index < 9; index++) {
@@ -86,15 +90,21 @@ function renderBiomeMap() {
     const isBoss = index === 9;
     const absolutePhase = start + index;
     const isCompleted = state.completedPhases.includes(absolutePhase);
-    const isAvailable = absolutePhase === state.pendingPhase;
+    const isShop = absolutePhase === state.nextShopPhase;
+    const isAvailable = isShop
+      ? state.pendingPhase === state.nextShopPhase && state.completedPhases.includes(state.nextShopPhase - 1)
+      : absolutePhase === state.pendingPhase;
     const isCleared = isCompleted || absolutePhase < state.pendingPhase;
+
+    if (isShop) {
+      return `<button type="button" class="map-dot shop-dot ${isAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" ${isAvailable ? 'data-open-animal-shop aria-label="Visitar a loja de animais de Briarn"' : 'disabled aria-label="Loja de Briarn bloqueada até concluir a fase anterior"'}>♞</button>`;
+    }
+
     const label = isBoss ? '🐴' : '⚔';
     return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${isAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" ${isAvailable ? 'data-map-start aria-label="Entrar na fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
   }).join('');
-  const shopPoint = { x: state.routeMap.points[4].x + (state.routeMap.points[4].x > 500 ? -170 : 170), y: state.routeMap.points[4].y };
-  const shopDot = `<button type="button" class="map-dot shop-dot" style="--map-x:${shopPoint.x / 10}%;--map-y:${shopPoint.y / 1000 * 100}%" data-open-animal-shop aria-label="Visitar a loja de animais de Briarn">♞</button>`;
   void pendingIndex;
-  map.innerHTML = `<div class="map-canvas"><svg class="map-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" aria-label="Trilha vertical com dez fases">${paths.join('')}</svg>${dots}${shopDot}</div>`;
+  map.innerHTML = `<div class="map-canvas"><svg class="map-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" aria-label="Trilha vertical com dez fases">${paths.join('')}</svg>${dots}</div>`;
   return true;
 }
 function showBiomeMap() {
@@ -114,7 +124,7 @@ function showBiomeMap() {
 function newGame() {
   state = {
     round: 1, phase: 1, playerPlaysThisTurn: 0, coins: 0, silverCoins: 0, lifeCoins: 0, enemyCoins: 0, enemySilverCoins: 0, enemyLifeCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
-    completedPhases: [], pendingPhase: null, routeMap: makeRouteMap(), routeIndex: 0,
+    completedPhases: [], pendingPhase: null, nextShopPhase: 3, shopVisitedPhases: [], randomShopsEnabled: false, routeMap: makeRouteMap(), routeIndex: 0,
     player: [null, null, null, null],
     enemy: [null, null, null, null],
     enemyReserve: [null, null, null, null],
@@ -228,6 +238,39 @@ function buyAnimal(cardId) {
   state.animalShopStock = state.animalShopStock.filter((id) => id !== cardId);
   state.history.push(`Briarn vendeu ${card.name} a você por 2 moedas da alma.`);
   render();
+}
+function visitNextShop() {
+  if (!state.nextShopPhase || !state.completedPhases.includes(state.nextShopPhase - 1)) return false;
+  if (!state.shopVisitedPhases.includes(state.nextShopPhase)) {
+    state.shopVisitedPhases.push(state.nextShopPhase);
+  }
+  if (state.nextShopPhase === 3) state.randomShopsEnabled = true;
+
+  state.phase = state.nextShopPhase;
+  if (!state.completedPhases.includes(state.phase)) {
+    state.completedPhases.push(state.phase);
+  }
+  state.pendingPhase = state.phase + 1;
+  state.nextShopPhase = state.randomShopsEnabled ? chooseRandomShopPhase() : null;
+  state.transitioning = true;
+  state.busy = true;
+  state.selected = null;
+  state.sacrificing = false;
+  $('#animal-shop-dialog')?.close();
+  render();
+  showBiomeMap();
+  return true;
+}
+function chooseRandomShopPhase() {
+  const start = Math.floor((state.phase - 1) / 10) * 10 + 1;
+  const candidates = [];
+  for (let phase = start; phase < start + 10; phase++) {
+    if (phase > state.phase && phase !== 3 && phase % 10 !== 0
+      && !state.completedPhases.includes(phase)
+      && !state.shopVisitedPhases.includes(phase)) candidates.push(phase);
+  }
+  if (!candidates.length) return null;
+  return Math.random() < 0.35 ? candidates[Math.floor(Math.random() * candidates.length)] : null;
 }
 function setupEncounter() {
   state.enemy = [null, null, null, null];
@@ -712,6 +755,9 @@ function advanceEncounter() {
   }
 
   state.pendingPhase = state.phase + 1;
+  if (state.randomShopsEnabled && state.nextShopPhase === null && state.pendingPhase > 3) {
+    state.nextShopPhase = chooseRandomShopPhase();
+  }
   if (state.phase % 10 === 0) {
     state.routeMap = makeRouteMap();
     state.routeIndex = -1;
@@ -854,6 +900,7 @@ if (biomeMap) {
     const shopTarget = event.target.closest('[data-open-animal-shop]');
     if (shopTarget) {
       event.preventDefault();
+      if (!state.nextShopPhase || !state.completedPhases.includes(state.nextShopPhase - 1)) return;
       renderAnimalShop();
       $('#animal-shop-dialog')?.showModal();
       return;
@@ -869,10 +916,15 @@ if (biomeMap) {
   });
 }
 $('#map-dialog')?.addEventListener('cancel', (event) => event.preventDefault());
-$('#close-animal-shop')?.addEventListener('click', () => $('#animal-shop-dialog')?.close());
-$('#animal-shop-dialog')?.addEventListener('cancel', (event) => event.preventDefault());
+$('#close-animal-shop')?.addEventListener('click', () => {
+  if (!visitNextShop()) $('#animal-shop-dialog')?.close();
+});
+$('#animal-shop-dialog')?.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  if (!visitNextShop()) $('#animal-shop-dialog')?.close();
+});
 $('#animal-shop-dialog')?.addEventListener('click', (event) => {
-  if (event.target === $('#animal-shop-dialog')) $('#animal-shop-dialog').close();
+  if (event.target === $('#animal-shop-dialog') && !visitNextShop()) $('#animal-shop-dialog')?.close();
 });
 $('#end-turn')?.addEventListener('click',endShift);
 $('#sacrifice-button')?.addEventListener('click',()=>{
