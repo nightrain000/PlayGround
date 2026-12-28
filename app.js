@@ -19,8 +19,8 @@ function shuffled(items) { const result = [...items]; for (let i = result.length
 function makeRouteMap() {
   return {
     points: Array.from({ length: 10 }, (_, index) => ({
-      x: 52 + index * 99,
-      y: 112 + Math.round((Math.random() - 0.5) * 70),
+      x: 50 + index * 100,
+      y: 120 + (index === 0 || index === 9 ? 0 : Math.round((Math.random() - 0.5) * 52)),
       branches: index < 9 && Math.random() < 0.38
     }))
   };
@@ -62,7 +62,7 @@ function renderBiomeMap() {
     const isCleared = index < state.routeIndex;
     const clickableStart = isAvailable;
     const label = isBoss ? '🐴' : String(index + 1);
-    return `<button class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCurrent ? 'current' : ''} ${isCleared ? 'cleared' : ''} ${clickableStart ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 2.4}%" ${clickableStart ? 'data-map-start aria-label="Entrar na próxima região, fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + (start + index) + (isBoss ? ', cavalo-chefe' : '') + '"'}>${label}</button>`;
+    return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCurrent ? 'current' : ''} ${isCleared ? 'cleared' : ''} ${clickableStart ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 240 * 100}%" ${clickableStart ? 'data-map-start aria-label="Entrar na próxima região, fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + (start + index) + (isBoss ? ', cavalo-chefe' : '') + '"'}>${label}</button>`;
   }).join('');
   map.innerHTML = `<svg class="map-lines" viewBox="0 0 1000 240" role="img" aria-label="Trilha com dez etapas">${paths.join('')}</svg>${dots}`;
 }
@@ -466,7 +466,8 @@ function advanceEncounter() {
     state.routeMap = makeRouteMap();
     state.routeIndex = -1;
   } else {
-    state.routeIndex = (state.phase - 1) % 10;
+    state.routeMap = makeRouteMap();
+    state.routeIndex = -1;
   }
   state.transitioning = true;
   state.busy = true;

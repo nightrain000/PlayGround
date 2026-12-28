@@ -16,9 +16,65 @@ const $ = (selector) => document.querySelector(selector);
 function makeUnit(cardId) { const card = byId[cardId]; return { uid: `${cardId}-${Math.random().toString(36).slice(2,8)}`, card, hp: card.hp }; }
 function makeBoss() { return { uid:`plain-horse-${Math.random().toString(36).slice(2,8)}`, card:PLAIN_BOSS, hp:PLAIN_BOSS.hp }; }
 function shuffled(items) { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
+function makeRouteMap() {
+  return {
+    points: Array.from({ length: 10 }, (_, index) => ({
+      x: 50 + index * 100,
+      y: 120 + (index === 0 || index === 9 ? 0 : Math.round((Math.random() - 0.5) * 52)),
+      branches: index < 9 && Math.random() < 0.38
+    }))
+  };
+}
+function biomeForPhase(phase) {
+  return BIOMES[Math.min(Math.floor((phase - 1) / 10), BIOMES.length - 1)];
+}
+function renderBiomeMap() {
+  const map = $('#biome-map');
+  const title = $('#map-title');
+  const copy = $('#map-route-copy');
+  const start = Math.floor((state.pendingPhase - 1) / 10) * 10 + 1;
+  const nextIndex = state.routeIndex < 0 ? 0 : state.routeIndex + 1;
+  const biome = biomeForPhase(state.pendingPhase);
+  title.textContent = `${biome} · fases ${start}–${start + 9}`;
+  copy.textContent = state.routeIndex < 0
+    ? 'Escolha o início da trilha para entrar no próximo bioma.'
+    : `Escolha uma trilha para a fase ${state.pendingPhase}${state.pendingPhase % 10 === 0 ? ' · confronto do cavalo-chefe' : ''}.`;
+
+  const paths = [];
+  for (let index = 0; index < 9; index++) {
+    const from = state.routeMap.points[index];
+    const to = state.routeMap.points[index + 1];
+    const active = index < state.routeIndex;
+    const selectable = index === state.routeIndex && state.routeIndex >= 0;
+    const branch = from.branches;
+    const curves = branch ? [-27, 27] : [0];
+    curves.forEach((offset, routeIndex) => {
+      const middleX = (from.x + to.x) / 2;
+      const middleY = (from.y + to.y) / 2 + offset;
+      const d = `M ${from.x} ${from.y} Q ${middleX} ${middleY} ${to.x} ${to.y}`;
+      paths.push(`<path class="map-path ${active ? 'completed' : ''} ${selectable ? 'selectable' : ''} ${branch ? 'branch-path' : ''}" d="${d}" ${selectable ? `data-map-route="${routeIndex}" role="button" tabindex="0" aria-label="Escolher ${routeIndex === 0 ? 'a trilha alta' : 'a trilha baixa'} para a fase ${state.pendingPhase}"` : 'aria-hidden="true"'} />`);
+    });
+  }
+  const dots = state.routeMap.points.map((point, index) => {
+    const isBoss = index === 9;
+    const isCurrent = state.routeIndex === index;
+    const isAvailable = index === nextIndex && state.routeIndex < 0;
+    const isCleared = index < state.routeIndex;
+    const clickableStart = isAvailable;
+    const label = isBoss ? '🐴' : String(index + 1);
+    return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCurrent ? 'current' : ''} ${isCleared ? 'cleared' : ''} ${clickableStart ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 240 * 100}%" ${clickableStart ? 'data-map-start aria-label="Entrar na próxima região, fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + (start + index) + (isBoss ? ', cavalo-chefe' : '') + '"'}>${label}</button>`;
+  }).join('');
+  map.innerHTML = `<svg class="map-lines" viewBox="0 0 1000 240" role="img" aria-label="Trilha com dez etapas">${paths.join('')}</svg>${dots}`;
+}
+function showBiomeMap() {
+  renderBiomeMap();
+  const dialog = $('#map-dialog');
+  if (!dialog.open) dialog.showModal();
+}
 function newGame() {
   state = {
     round: 1, phase: 1, coins: 0, enemyCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
+    pendingPhase: null, routeMap: makeRouteMap(), routeIndex: 0,
     player: [null, null, null, null],
     enemy: [null, null, null, null],
     enemyReserve: [null, null, null, null],
@@ -396,20 +452,36 @@ async function combat(attackerSide) {
   checkScoreWinner();
 }
 function advanceEncounter() {
-  if (state.phase % 10 === 0) {
-    if (state.phase >= 90) {
-      state.transitioning = false;
-      state.busy = false;
-      state.finished = true;
-      render();
-      showMatchResult('win');
-      return;
-    }
-    state.phase++;
-  } else {
-    state.phase++;
+  if (state.phase >= 90) {
+    state.transitioning = false;
+    state.busy = false;
+    state.finished = true;
+    render();
+    showMatchResult('win');
+    return;
   }
 
+  state.pendingPhase = state.phase + 1;
+  if (state.phase % 10 === 0) {
+    state.routeMap = makeRouteMap();
+    state.routeIndex = -1;
+  } else {
+    state.routeMap = makeRouteMap();
+    state.routeIndex = -1;
+  }
+  state.transitioning = true;
+  state.busy = true;
+  state.selected = null;
+  state.sacrificing = false;
+  render();
+  showBiomeMap();
+}
+function chooseMapRoute() {
+  if (!state.pendingPhase || !state.transitioning) return;
+  state.phase = state.pendingPhase;
+  state.pendingPhase = null;
+  state.routeIndex = (state.phase - 1) % 10;
+  $('#map-dialog').close();
   state.round = 1;
   state.selected = null;
   state.sacrificing = false;
@@ -496,6 +568,18 @@ async function endShift() {
   state.busy = false;
   render();
 }
+$('#biome-map').addEventListener('click', (event) => {
+  const route = event.target.closest('[data-map-route]');
+  const start = event.target.closest('[data-map-start]');
+  if (route || start) chooseMapRoute();
+});
+$('#biome-map').addEventListener('keydown', (event) => {
+  if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-map-route]')) {
+    event.preventDefault();
+    chooseMapRoute();
+  }
+});
+$('#map-dialog').addEventListener('cancel', (event) => event.preventDefault());
 $('#end-turn').addEventListener('click',endShift);
 $('#sacrifice-button').addEventListener('click',()=>{
   if (state.busy || state.finished) return;
