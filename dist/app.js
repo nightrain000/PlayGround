@@ -7,6 +7,7 @@ const CARDS = [
 const PLAIN_BOSS = {id:'plain-horse',name:'Cavalo da Planície',emoji:'🐴',atk:3,hp:30,ability:'Ataca a menor vida',kind:'boss',glow:'#c5a86d'};
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
 const PLAYER_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
+const INITIAL_PLAYER_DECK = ['rabbit','rabbit','bird','bird','squirrel','squirrel'];
 const ENEMY_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
 const BIOMES = [
   'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
@@ -125,7 +126,7 @@ function newGame() {
     enemy: [null, null, null, null],
     enemyReserve: [null, null, null, null],
     hand: [],
-    deck: shuffled(['rabbit','rabbit','bird','bird','squirrel','squirrel']),
+    deck: shuffled(INITIAL_PLAYER_DECK),
     enemyHand: ['squirrel','rabbit','bird','squirrel','rabbit'],
     enemyDeck: shuffled(['bird','squirrel','rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit','bird']),
     market: shuffled(PLAYER_CARD_IDS)[0], log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
@@ -363,7 +364,7 @@ function placeSelected(lane) {
 }
 function purchase() {
   if (state.coins < 3 || state.busy || state.finished) return;
-  const purchasedId = state.market;
+  const purchasedId = PLAYER_CARD_IDS.includes(state.market) ? state.market : shuffled(PLAYER_CARD_IDS)[0];
   const purchased = byId[purchasedId];
   state.coins -= 3;
   state.hand.push(purchasedId);
@@ -611,7 +612,7 @@ function chooseMapRoute(routeChoice) {
   state.score = 0;
   state.enemyScore = 0;
   state.hand = [];
-  state.deck = shuffled(['rabbit','rabbit','bird','bird','squirrel','squirrel']);
+  state.deck = shuffled(INITIAL_PLAYER_DECK);
   while (state.hand.length < 5 && state.deck.length) state.hand.push(state.deck.pop());
   setupEncounter();
   say(state.phase % 10 === 0
