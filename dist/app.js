@@ -109,7 +109,7 @@ function showBiomeMap() {
 }
 function newGame() {
   state = {
-    round: 1, phase: 1, playerPlaysThisTurn: 0, coins: 0, silverCoins: 0, enemyCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
+    round: 1, phase: 1, playerPlaysThisTurn: 0, coins: 0, lifeCoins: 0, enemyCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
     completedPhases: [], pendingPhase: null, routeMap: makeRouteMap(), routeIndex: 0,
     player: [null, null, null, null],
     enemy: [null, null, null, null],
@@ -171,7 +171,7 @@ function renderHand() {
       <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">↑</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
       <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
     </button>`;
-  }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 3 moedas para adicioná-la à mão.</div>';
+  }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 1 moeda de vida para adicioná-la à mão.</div>';
   hand.querySelectorAll('.hand-card').forEach((button) => button.addEventListener('click', () => {
     if (state.sacrificing) { state.selected = null; render(); return; }
     const index = Number(button.dataset.hand);
@@ -186,9 +186,13 @@ function renderHand() {
 function renderMarket() {
   const market = $('#market-items');
   if (!market) return;
-  const disabled = state.coins < 3 || state.busy || state.finished;
-  market.innerHTML = `<div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn" data-buy ${disabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 3 moedas"><b class="gold-coin">●</b> 3</button></div>`;
+  const buyDisabled = state.lifeCoins < 1 || state.busy || state.finished;
+  const exchangeDisabled = state.coins < 3 || state.busy || state.finished;
+  market.innerHTML = `
+    <div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn life-buy" data-buy ${buyDisabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 1 moeda de vida"><b class="life-coin">●</b> 1</button></div>
+    <button class="exchange-btn" data-exchange ${exchangeDisabled?'disabled':''} aria-label="Trocar 3 moedas douradas por 1 moeda de vida"><b class="gold-coin">●●●</b><span>→</span><b class="life-coin">●</b></button>`;
   market.querySelector('[data-buy]')?.addEventListener('click', purchase);
+  market.querySelector('[data-exchange]')?.addEventListener('click', exchangeLifeCoin);
 }
 function setupEncounter() {
   state.enemy = [null, null, null, null];
@@ -227,7 +231,7 @@ function setupEncounter() {
 function render() {
   renderBoard(state.enemy, true); renderEnemyReserve(); renderBoard(state.player, false); renderHand(); renderMarket();
   if ($('#coin-count')) $('#coin-count').textContent = state.coins;
-  if ($('#silver-count')) $('#silver-count').textContent = state.silverCoins;
+  if ($('#life-count')) $('#life-count').textContent = state.lifeCoins;
   if ($('#score-count')) $('#score-count').textContent = state.score;
   if ($('#enemy-score-count')) $('#enemy-score-count').textContent = state.enemyScore;
   $('#score-count')?.closest('.score-purse')?.classList.toggle('score-ready', state.score >= 10);
@@ -327,7 +331,6 @@ function completePhaseAndAdvance() {
   if (!state.completedPhases.includes(state.phase)) {
     state.completedPhases.push(state.phase);
   }
-  state.silverCoins += state.coins;
   state.coins = 0;
 
   let victory = $('#phase-victory');
@@ -337,11 +340,11 @@ function completePhaseAndAdvance() {
     victory.className = 'phase-victory';
     victory.setAttribute('role', 'status');
     victory.setAttribute('aria-live', 'polite');
-    victory.innerHTML = '<span class="phase-victory-seal">✦</span><b>VOCÊ VENCEU</b><small>Conquistou a fase <strong></strong></small><em>0 moedas de prata</em>';
+    victory.innerHTML = '<span class="phase-victory-seal">✦</span><b>VOCÊ VENCEU</b><small>Conquistou a fase <strong></strong></small><em>0 moedas de vida</em>';
     document.body.appendChild(victory);
   }
   victory.querySelector('small strong').textContent = String(state.phase).padStart(2, '0');
-  victory.querySelector('em').textContent = `${state.silverCoins} moedas de prata`;
+  victory.querySelector('em').textContent = `${state.lifeCoins} moedas de vida`;
   victory.classList.remove('visible');
   void victory.offsetWidth;
   victory.classList.add('visible');
@@ -401,13 +404,10 @@ function placeSelected(lane) {
   if (state.sacrificing) {
     if (!state.player[lane]) { showToast('Selecione uma criatura no tabuleiro.'); return; }
     state.player[lane] = null;
-    state.coins++;
-    state.score = Math.min(10, state.score + 1);
+    state.lifeCoins++;
     state.sacrificing = false;
-    state.history.push('Você sacrificou uma criatura e ganhou 1 moeda e 1 ponto.');
-    flashScoreGain('player');
+    state.history.push('Você sacrificou uma criatura e ganhou 1 moeda de vida.');
     render();
-    checkScoreWinner();
     return;
   }
   if (state.player[lane]) { showToast('That lane is already occupied.'); return; }
@@ -418,14 +418,21 @@ function placeSelected(lane) {
   state.selected = null;
   render();
 }
-function purchase() {
+function exchangeLifeCoin() {
   if (state.coins < 3 || state.busy || state.finished) return;
+  state.coins -= 3;
+  state.lifeCoins++;
+  state.history.push('Você trocou 3 moedas douradas por 1 moeda de vida.');
+  render();
+}
+function purchase() {
+  if (state.lifeCoins < 1 || state.busy || state.finished) return;
   const purchasedId = PLAYER_CARD_IDS.includes(state.market) ? state.market : shuffled(PLAYER_CARD_IDS)[0];
   const purchased = byId[purchasedId];
-  state.coins -= 3;
+  state.lifeCoins--;
   state.hand.push(purchasedId);
   state.market = shuffled(PLAYER_CARD_IDS)[0];
-  state.history.push(`You bought a mystery card: ${purchased.name} joined your hand.`);
+  state.history.push(`Você comprou uma carta misteriosa: ${purchased.name} entrou na sua mão.`);
   render();
 }
 function draw(player) {
