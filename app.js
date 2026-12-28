@@ -218,7 +218,7 @@ function newGame() {
     enemyDeck: [] ,
     market: shuffled(PLAYER_CARD_IDS)[0], animalShopStock: null, log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
   };
-  while (state.hand.length < 5 && state.deck.length) state.hand.push(state.deck.pop());
+  while (state.hand.length < 3 && state.deck.length) state.hand.push(state.deck.pop());
   setupEncounter();
   render();
   showBiomeMap();
@@ -272,7 +272,7 @@ function renderHand() {
       <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">↑</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
       <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
     </button>`;
-  }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 2 moedas da alma para adicioná-la à mão.</div>';
+  }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 2 moedas da vida para adicioná-la à mão.</div>';
   hand.querySelectorAll('.hand-card').forEach((button) => button.addEventListener('click', () => {
     if (state.sacrificing) { state.selected = null; render(); return; }
     const index = Number(button.dataset.hand);
@@ -287,13 +287,10 @@ function renderHand() {
 function renderMarket() {
   const market = $('#market-items');
   if (!market) return;
-  const buyDisabled = state.lifeCoins < 2;
-  const exchangeDisabled = state.coins < 2 || state.busy || state.finished;
+  const buyDisabled = state.lifeCoins < 2 || state.hand.length >= 3 || state.busy || state.finished;
   market.innerHTML = `
-    <div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn life-buy" data-buy ${buyDisabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 2 moedas da alma"><b class="life-coin">●</b> 2</button></div>
-    <button class="exchange-btn" data-exchange ${exchangeDisabled?'disabled':''} aria-label="Trocar 2 moedas douradas por 1 moeda da alma"><b class="gold-coin">●●</b><span>→</span><b class="life-coin">●</b></button>`;
+    <div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn life-buy" data-buy ${buyDisabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 2 moedas da vida"><b class="life-coin">●</b> 2</button></div>`;
   market.querySelector('[data-buy]')?.addEventListener('click', purchase);
-  market.querySelector('[data-exchange]')?.addEventListener('click', exchangeLifeCoin);
 }
 function renderAnimalShop() {
   const stock = $('#animal-shop-stock');
@@ -575,7 +572,7 @@ function placeSelected(lane) {
     state.player[lane] = null;
     state.lifeCoins++;
     state.sacrificing = false;
-    state.history.push('Você sacrificou uma criatura e ganhou 1 moeda da alma.');
+    state.history.push('Você sacrificou uma criatura e ganhou 1 moeda da vida.');
     render();
     return;
   }
@@ -587,15 +584,8 @@ function placeSelected(lane) {
   state.selected = null;
   render();
 }
-function exchangeLifeCoin() {
-  if (state.coins < 2 || state.busy || state.finished) return;
-  state.coins -= 2;
-  state.lifeCoins++;
-  state.history.push('Você trocou 2 moedas douradas por 1 moeda da alma.');
-  render();
-}
 function purchase() {
-  if (state.lifeCoins < 2) return;
+  if (state.lifeCoins < 2 || state.hand.length >= 3 || state.busy || state.finished) return;
   const purchasedId = PLAYER_CARD_IDS.includes(state.market) ? state.market : shuffled(PLAYER_CARD_IDS)[0];
   const purchased = byId[purchasedId];
   state.lifeCoins -= 2;
@@ -816,7 +806,7 @@ async function combat(attackerSide) {
         const laneNode = $('#enemy-board').querySelector(`[data-lane="${index}"]`);
         laneNode?.insertAdjacentHTML('beforeend', '<span class="death-marker" aria-label="Derrotada">💀</span>');
       }
-      state.coins++;
+      state.lifeCoins++;
       state.score = Math.min(SCORE_TO_WIN, state.score + 1);
       flashScoreGain('player');
     } else {
@@ -837,7 +827,7 @@ async function combat(attackerSide) {
         const laneNode = $('#player-board').querySelector(`[data-lane="${index}"]`);
         laneNode?.insertAdjacentHTML('beforeend', '<span class="death-marker" aria-label="Derrotada">💀</span>');
       }
-      state.enemyCoins++;
+      state.enemyLifeCoins++;
       state.enemyScore = Math.min(SCORE_TO_WIN, state.enemyScore + 1);
       flashScoreGain('enemy');
     }
@@ -916,7 +906,7 @@ function chooseMapRoute() {
   state.enemyScore = 0;
   state.hand = [];
   state.deck = shuffled(state.playerDeckList);
-  while (state.hand.length < 5 && state.deck.length) state.hand.push(state.deck.pop());
+  while (state.hand.length < 3 && state.deck.length) state.hand.push(state.deck.pop());
   setupEncounter();
   say(state.phase % PHASES_PER_BIOME === 0
     ? 'Um chefe entrou no campo. Derrote-o para avançar ao próximo bioma.'

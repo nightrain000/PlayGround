@@ -90,7 +90,7 @@
         </section>
         <section class="rail-card market-card">
           <div class="section-title"><div><span class="tiny-label">COMPANHEIRO À VENDA</span><h2>Mercado lunar</h2></div><span class="bag-icon">♧</span></div>
-          <p class="market-note">Uma carta por <b>2 moedas da alma</b>. Troque <b>2 douradas</b> por <b>1 da alma</b>.</p>
+          <p class="market-note">Uma carta por <b>2 moedas da vida</b>. A mão comporta até <b>3 cartas</b>.</p>
           <div id="market-items" class="market-items"></div>
           <div class="market-foot"><span>A IDENTIDADE É REVELADA APÓS A COMPRA</span><span class="refresh-icon">☾</span></div>
         </section>
@@ -127,9 +127,9 @@
         </section>
 
         <section class="hand-section">
-          <div class="hand-heading"><div><span class="tiny-label">SEU MENAGERIE DE BOLSO</span><h2>Escolha um companheiro <span id="hand-count">(5)</span></h2></div><div class="turn-hint" id="turn-hint"><span class="hint-dot"></span> Escolha uma carta e depois uma posição vazia</div></div>
+          <div class="hand-heading"><div><span class="tiny-label">SEU MENAGERIE DE BOLSO</span><h2>Escolha um companheiro <span id="hand-count">(3)</span></h2></div><div class="turn-hint" id="turn-hint"><span class="hint-dot"></span> Escolha uma carta e depois uma posição vazia</div></div>
           <div class="hand-row" id="player-hand" aria-label="Cartas na sua mão"></div>
-          <div class="play-controls"><div class="deck-info"><span class="deck-symbol">▤</span><span><b id="deck-count">1</b> cartas na bolsa</span><span class="deck-separator">·</span><span>1 carta no 1º turno · 2 depois</span></div><div class="action-controls"><button class="deck-button" id="deck-button" type="button" aria-label="Ver baralho" title="Ver baralho">▤</button><button class="sacrifice-button" id="sacrifice-button" type="button">Sacrificar <span>☠</span></button><button class="end-turn" id="end-turn">Encerrar turno <span>→</span></button></div></div>
+          <div class="play-controls"><div class="deck-info"><span class="deck-symbol">▤</span><span><b id="deck-count">1</b> cartas na bolsa</span><span class="deck-separator">·</span><span>Mão máx. 3 · 1 carta por turno</span></div><div class="action-controls"><button class="deck-button" id="deck-button" type="button" aria-label="Ver baralho" title="Ver baralho">▤</button><button class="sacrifice-button" id="sacrifice-button" type="button">Sacrificar <span>☠</span></button><button class="end-turn" id="end-turn">Encerrar turno <span>→</span></button></div></div>
         </section>
       </section>
     </main>
@@ -138,9 +138,9 @@
   <dialog id="rules-dialog" class="rules-dialog">
     <button class="dialog-close" id="close-rules" aria-label="Fechar">×</button><span class="tiny-label">GUIA DE CAMPO</span><h2>Como jogar</h2>
     <div class="rule-list">
-      <p><b>1. Coloque animais.</b> No primeiro turno, coloque apenas 1 carta. A partir do segundo turno, coloque até 2 cartas por turno.</p>
+      <p><b>1. Coloque animais.</b> Sua mão comporta até 3 cartas e você pode colocar apenas 1 carta por turno.</p>
       <p><b>2. Encerrar turno.</b> No início da fase, o inimigo coloca 1 carta na previsão e passa. No próximo turno, avança e ataca com a carta antiga enquanto coloca outra na previsão.</p>
-      <p><b>3. Compre uma carta.</b> Derrote uma criatura ou ataque uma lane vazia para ganhar 1 moeda dourada em combate. Sacrifique uma criatura sua para receber 1 moeda da alma — sem pontos. Com 2 moedas da alma, compre uma carta misteriosa. Troque 2 moedas douradas por 1 moeda da alma no mercado.</p>
+      <p><b>3. Ganhe recursos.</b> Derrote uma criatura para ganhar 1 moeda da vida; atacar uma lane vazia concede 1 moeda dourada. Sacrifique uma criatura sua para receber 1 moeda da vida — sem pontos. Com 2 moedas da vida, compre uma carta misteriosa, desde que tenha espaço na mão.</p>
       <p><b>4. Seja o último em pé.</b> Quando seu clã fica sem animais após encerrar seu turno, a disputa termina.</p>
     </div><button class="dialog-okay" id="okay-rules">Voltar à floresta</button>
   </dialog>
