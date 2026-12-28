@@ -1,17 +1,23 @@
 const CARDS = [
-  {id:'rabbit',name:'Coelho',emoji:'🐇',atk:1,hp:3,ability:'Ataca para frente',kind:'regular',glow:'#bd9c79'},
-  {id:'bird',name:'Pássaro',emoji:'🐦',atk:1,hp:1,ability:'Ataca para frente',kind:'regular',glow:'#82909b'},
-  {id:'squirrel',name:'Esquilo',emoji:'🐿️',atk:1,hp:2,ability:'Ataca para frente',kind:'regular',glow:'#d18e5d'},
-  {id:'rooster',name:'Galo',emoji:'🐓',atk:1,hp:2,ability:'Clique no tabuleiro: +1 ataque aos aliados adjacentes',kind:'regular',glow:'#d7a94f'},
-  {id:'duck',name:'Pato',emoji:'🦆',atk:1,hp:4,ability:'Ataca para frente',kind:'regular',glow:'#718778',unlocked:false},
-  {id:'goose',name:'Ganso',emoji:'🪿',atk:2,hp:3,ability:'Ataca para frente',kind:'regular',glow:'#a8a58f',unlocked:false},
-  {id:'dove',name:'Pomba',emoji:'🕊️',atk:0,hp:1,ability:'Ao morrer, cura o aliado com menos vida',kind:'regular',glow:'#c7ccd0',unlocked:false}
+  {id:'rabbit',name:'Coelho',emoji:'🐇',atk:1,hp:3,silverValue:21,ability:'Ataca para frente',kind:'regular',glow:'#bd9c79'},
+  {id:'squirrel',name:'Esquilo',emoji:'🐿️',atk:1,hp:2,silverValue:17,ability:'Ataca para frente',kind:'regular',glow:'#d18e5d'},
+  {id:'bird',name:'Pássaro',emoji:'🐦',atk:1,hp:1,silverValue:15,ability:'Ataca para frente',kind:'regular',glow:'#82909b'},
+  {id:'dove',name:'Pombo',emoji:'🕊️',atk:0,hp:1,silverValue:20,ability:'Ao morrer, cura o aliado com menos vida',kind:'regular',glow:'#c7ccd0'},
+  {id:'goose',name:'Ganso',emoji:'🪿',atk:2,hp:3,silverValue:24,ability:'Ataca para frente',kind:'regular',glow:'#a8a58f'},
+  {id:'duck',name:'Pato',emoji:'🦆',atk:1,hp:4,silverValue:22,ability:'Ataca para frente',kind:'regular',glow:'#718778'},
+  {id:'rooster',name:'Galo',emoji:'🐓',atk:1,hp:2,silverValue:25,ability:'Ataca para frente; clique nele para dar +1 ataque aos aliados adjacentes',kind:'regular',glow:'#d7a94f'},
+  {id:'turtle',name:'Tartaruga',emoji:'🐢',atk:1,hp:6,silverValue:24,ability:'Ataca para frente',kind:'regular',glow:'#788c68'},
+  {id:'bee',name:'Abelha',emoji:'🐝',atk:0,hp:1,silverValue:18,ability:'Ataque igual a ⌈abelhas na linha de combate ÷ 2⌉',kind:'regular',glow:'#d9b746'},
+  {id:'spider',name:'Aranha',emoji:'🕷️',atk:2,hp:1,silverValue:27,ability:'Ataca para frente e impede movimento lateral do alvo por 2 turnos',kind:'regular',glow:'#82727e'},
+  {id:'lizard',name:'Lagartixa',emoji:'🦎',atk:1,hp:2,silverValue:24,ability:'Ao chegar a 0 de vida, muda-se para um lado livre e volta com 1 de vida',kind:'regular',glow:'#78a36f'}
 ];
 const PLAIN_BOSS = {id:'plain-horse',name:'Cavalo da Planície',emoji:'🐴',atk:3,hp:30,ability:'Ataca a menor vida',kind:'boss',glow:'#c5a86d'};
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
 const PLAYER_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
 const INITIAL_PLAYER_DECK = ['rabbit','rabbit','bird','bird','squirrel','squirrel'];
 const SCORE_TO_WIN = 1; // Temporário para depuração.
+const PHASES_PER_BIOME = 20;
+const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * BIOMES.length;
 const BRIARN_CARD_IDS = ['duck', 'goose', 'dove', 'rooster'];
 const ENEMY_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
 const BIOMES = [
@@ -22,12 +28,12 @@ let state;
 let toastTimer;
 const $ = (selector) => document.querySelector(selector);
 
-function makeUnit(cardId) { const card = byId[cardId]; return { uid: `${cardId}-${Math.random().toString(36).slice(2,8)}`, card, hp: card.hp, roosterBuff: false }; }
+function makeUnit(cardId) { const card = byId[cardId]; return { uid: `${cardId}-${Math.random().toString(36).slice(2,8)}`, card, hp: card.hp, roosterBuff: false, lateralSlow: 0, revived: false }; }
 function makeBoss() { return { uid:`plain-horse-${Math.random().toString(36).slice(2,8)}`, card:PLAIN_BOSS, hp:PLAIN_BOSS.hp }; }
 function shuffled(items) { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
 
 function getEnemyDeckForPhase(phase) {
-  if (phase % 10 === 0) return [];
+  if (phase % PHASES_PER_BIOME === 0) return [];
   if (phase <= 3) return ['bird','bird','squirrel','squirrel','rabbit','rabbit'];
 
   const deck = ['bird','bird','squirrel','squirrel','rabbit','rabbit'];
@@ -44,10 +50,10 @@ function getEnemyDeckForPhase(phase) {
 }
 
 function makeRouteMap() {
-  const routeX = [500, 790, 570, 210, 430, 760, 520, 180, 410, 810];
-  const points = Array.from({ length: 10 }, (_, index) => ({
+  const routeX = [500, 790, 570, 210, 430, 760, 520, 180, 410, 810, 610, 330, 740, 500, 220, 680, 390, 820, 560, 280];
+  const points = Array.from({ length: PHASES_PER_BIOME }, (_, index) => ({
     x: routeX[index],
-    y: 35 + index * (930 / 9)
+    y: 35 + index * (930 / (PHASES_PER_BIOME - 1))
   }));
 
   return {
@@ -59,7 +65,7 @@ function makeRouteMap() {
   };
 }
 function biomeForPhase(phase) {
-  return BIOMES[Math.min(Math.floor((phase - 1) / 10), BIOMES.length - 1)];
+  return BIOMES[Math.min(Math.floor((phase - 1) / PHASES_PER_BIOME), BIOMES.length - 1)];
 }
 function absolutePhaseIsPending(phase) {
   return phase === state.pendingPhase;
@@ -69,18 +75,18 @@ function renderBiomeMap() {
   const title = $('#map-title');
   const copy = $('#map-route-copy');
   if (!map || !state.pendingPhase) return false;
-  const start = Math.floor((state.pendingPhase - 1) / 10) * 10 + 1;
+  const start = Math.floor((state.pendingPhase - 1) / PHASES_PER_BIOME) * PHASES_PER_BIOME + 1;
   const pendingIndex = (state.pendingPhase - start);
   const biome = biomeForPhase(state.pendingPhase);
-  if (title) title.textContent = `${biome} · fases ${start}–${start + 9}`;
+  if (title) title.textContent = `${biome} · fases ${start}–${start + PHASES_PER_BIOME - 1}`;
   if (copy) {
     copy.textContent = state.nextShopPhase === state.pendingPhase
       ? `Briarn substitui a fase ${state.pendingPhase}. Complete a fase anterior para visitar a loja.`
-      : `Clique na fase ${state.pendingPhase} para entrar nela${state.pendingPhase % 10 === 0 ? ' · confronto do cavalo-chefe' : ''}.`;
+      : `Clique na fase ${state.pendingPhase} para entrar nela${state.pendingPhase % PHASES_PER_BIOME === 0 ? ' · confronto do cavalo-chefe' : ''}.`;
   }
 
   const paths = [];
-  for (let index = 0; index < 9; index++) {
+  for (let index = 0; index < PHASES_PER_BIOME - 1; index++) {
     const from = state.routeMap.points[index];
     const to = state.routeMap.points[index + 1];
     const fromPhase = start + index;
@@ -95,7 +101,7 @@ function renderBiomeMap() {
     paths.push(`<path class="map-path ${segmentCompleted ? 'completed' : ''}" d="${d}" aria-hidden="true" />`);
   }
   const dots = state.routeMap.points.map((point, index) => {
-    const isBoss = index === 9;
+    const isBoss = index === PHASES_PER_BIOME - 1;
     const absolutePhase = start + index;
     const isCompleted = state.completedPhases.includes(absolutePhase);
     const isShop = absolutePhase === state.nextShopPhase;
@@ -113,7 +119,7 @@ function renderBiomeMap() {
     return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${isAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" ${isAvailable ? 'data-map-start aria-label="Entrar na fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
   }).join('');
   void pendingIndex;
-  map.innerHTML = `<div class="map-canvas"><svg class="map-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" aria-label="Trilha vertical com dez fases">${paths.join('')}</svg>${dots}</div>`;
+  map.innerHTML = `<div class="map-canvas"><svg class="map-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" aria-label="Trilha vertical com vinte fases">${paths.join('')}</svg>${dots}</div>`;
   return true;
 }
 function showBiomeMap() {
@@ -155,6 +161,8 @@ function renderUnit(unit, opponent=false, activeBoard=false) {
   const directionLabel = 'para frente';
   const buffed = activeBoard && card.id !== 'rooster' && unit.roosterBuff;
   const buffBadge = buffed ? '<span class="rooster-buff" aria-label="Buffado pelo canto do galo">🐔</span>' : '';
+  const slowBadge = unit.lateralSlow > 0 ? `<span class="slow-badge" aria-label="Movimento lateral bloqueado por ${unit.lateralSlow} turnos">🕸 ${unit.lateralSlow}</span>` : '';
+  const revivedBadge = unit.revived ? '<span class="revived-badge" aria-label="Lagartixa reviveu">↩</span>' : '';
   const effectiveAtk = buffed ? card.atk + 1 : card.atk;
   return `<div class="unit-card ${opponent?'opponent':''}" style="--glow:${card.glow}" title="${card.name}: ${effectiveAtk} damage, ${unit.hp}/${card.hp} life, attacks ${directionLabel}">
     <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${unit.hp}</span><span class="attack-direction" aria-label="Ataque ${directionLabel}">↑</span><span class="stat-claw" aria-label="Dano">⚔ ${effectiveAtk}</span></span><span class="card-art">${card.emoji}</span>
@@ -274,10 +282,10 @@ function visitNextShop() {
   return true;
 }
 function chooseRandomShopPhase() {
-  const start = Math.floor((state.phase - 1) / 10) * 10 + 1;
+  const start = Math.floor((state.phase - 1) / PHASES_PER_BIOME) * PHASES_PER_BIOME + 1;
   const candidates = [];
-  for (let phase = start; phase < start + 10; phase++) {
-    if (phase > state.phase && phase !== 3 && phase % 10 !== 0
+  for (let phase = start; phase < start + PHASES_PER_BIOME; phase++) {
+    if (phase > state.phase && phase !== 3 && phase % PHASES_PER_BIOME !== 0
       && !state.completedPhases.includes(phase)
       && !state.shopVisitedPhases.includes(phase)) candidates.push(phase);
   }
@@ -295,7 +303,7 @@ function setupEncounter() {
   state.lifeCoins = 0;
   state.enemyLifeCoins = 0;
 
-  if (state.phase % 10 === 0) {
+  if (state.phase % PHASES_PER_BIOME === 0) {
     state.enemyDeck = [];
     state.enemyHand = [];
   } else {
@@ -305,7 +313,7 @@ function setupEncounter() {
 
   // O encontro começa com duas criaturas já colocadas na previsão.
   // Elas avançam na primeira rodada de combate inimigo, sem atacar antes disso.
-  if (state.phase % 10 !== 0) {
+  if (state.phase % PHASES_PER_BIOME !== 0) {
     const initialDeck = shuffled(getEnemyDeckForPhase(state.phase));
     state.enemyHand = initialDeck.splice(0, 5);
     state.enemyDeck = initialDeck;
@@ -332,16 +340,16 @@ function render() {
   if ($('#enemy-score-count')) $('#enemy-score-count').textContent = state.enemyScore;
   $('#score-count')?.closest('.score-purse')?.classList.toggle('score-ready', state.score >= SCORE_TO_WIN);
   $('#enemy-score-count')?.closest('.score-purse')?.classList.toggle('score-ready', state.enemyScore >= SCORE_TO_WIN);
-  const biomeIndex = Math.floor((state.phase - 1) / 10);
+  const biomeIndex = Math.floor((state.phase - 1) / PHASES_PER_BIOME);
   const biome = BIOMES[Math.min(biomeIndex, BIOMES.length - 1)].toLocaleUpperCase('pt-BR');
   const setText = (selector, value) => { const node = $(selector); if (node) node.textContent = value; };
   setText('#biome-label', biome);
   setText('#biome-title', BIOMES[Math.min(biomeIndex, BIOMES.length - 1)]);
   setText('#phase-kicker', `FASE ${String(state.phase).padStart(2,'0')}`);
-  setText('#phase-wave-label', state.phase % 10 === 0
+  setText('#phase-wave-label', state.phase % PHASES_PER_BIOME === 0
     ? `FASE ${String(state.phase).padStart(2,'0')} · CHEFE`
     : `FASE ${String(state.phase).padStart(2,'0')}`);
-  setText('#wave-kicker', state.phase % 10 === 0
+  setText('#wave-kicker', state.phase % PHASES_PER_BIOME === 0
     ? 'CHEFE · 1 CARTA CONTRA SEU DECK'
     : 'UMA FASE · UM ENCONTRO');
   setText('#enemy-count', `${countBeasts(state.enemy)} BEAST${countBeasts(state.enemy)===1?'':'S'}`);
@@ -373,7 +381,7 @@ function flashScoreGain(side) {
   window.setTimeout(() => purse?.classList.remove('score-gain'), 850);
 }
 function isBossPhase() {
-  return state.phase % 10 === 0;
+  return state.phase % PHASES_PER_BIOME === 0;
 }
 
 function isBossDefeated() {
@@ -387,7 +395,7 @@ function checkScoreWinner() {
 
   if (isBossPhase()) {
     if (isBossDefeated()) {
-      if (state.phase >= 90) {
+      if (state.phase >= CAMPAIGN_END_PHASE) {
         state.finished = true;
         showMatchResult('win');
         render();
@@ -594,7 +602,7 @@ function advanceEnemyReserve() {
 }
 
 function enemyTurn() {
-  if (state.phase % 10 === 0) {
+  if (state.phase % PHASES_PER_BIOME === 0) {
     if (state.enemyReserve.every(unit => !unit) && state.enemy.every(unit => !unit)) {
       state.enemyReserve[1] = makeBoss();
     }
@@ -629,9 +637,19 @@ async function combat(attackerSide) {
   for (let lane = 0; lane < 4; lane++) {
     const attacker = attackers[lane];
     if (!attacker) continue;
+    let attackDamage = attacker.card.atk + (attacker.roosterBuff ? 1 : 0);
+    if (attacker.card.id === 'bee') {
+      const combatLane = attackerSide === 'player' ? state.player : state.enemy;
+      const bees = combatLane.filter(unit => unit?.card.id === 'bee').length;
+      attackDamage = Math.ceil(bees / 2);
+    }
+
     const target = targetLane(attacker, lane, targets);
     if (target !== null) {
-      damage[target] += attacker.card.atk + (attacker.roosterBuff ? 1 : 0);
+      damage[target] += attackDamage;
+      if (attacker.card.id === 'spider' && targets[target]) {
+        targets[target].lateralSlow = 2;
+      }
     } else {
       const laneNode = attackerSide === 'player'
         ? $('#enemy-board').querySelector(`[data-lane="${lane}"]`)
@@ -718,15 +736,43 @@ async function combat(attackerSide) {
   fallen.forEach(index => {
     if (attackerSide === 'player') {
       const fallenUnit = state.enemy[index];
+      if (fallenUnit?.card.id === 'lizard') {
+        const openLane = [index - 1, index + 1].find(lane => lane >= 0 && lane < 4 && !state.enemy[lane]);
+        if (openLane !== undefined) {
+          fallenUnit.hp = 1;
+          fallenUnit.revived = true;
+          state.enemy[index] = null;
+          state.enemy[openLane] = fallenUnit;
+          return;
+        }
+      }
       state.enemy[index] = null;
       if (fallenUnit?.card.id === 'dove') healLowestHp(state.enemy);
+      else if (fallenUnit?.card.id === 'lizard') {
+        const laneNode = $('#enemy-board').querySelector(`[data-lane="${index}"]`);
+        laneNode?.insertAdjacentHTML('beforeend', '<span class="death-marker" aria-label="Derrotada">💀</span>');
+      }
       state.coins++;
       state.score = Math.min(SCORE_TO_WIN, state.score + 1);
       flashScoreGain('player');
     } else {
       const fallenUnit = state.player[index];
+      if (fallenUnit?.card.id === 'lizard') {
+        const openLane = [index - 1, index + 1].find(lane => lane >= 0 && lane < 4 && !state.player[lane]);
+        if (openLane !== undefined) {
+          fallenUnit.hp = 1;
+          fallenUnit.revived = true;
+          state.player[index] = null;
+          state.player[openLane] = fallenUnit;
+          return;
+        }
+      }
       state.player[index] = null;
       if (fallenUnit?.card.id === 'dove') healLowestHp(state.player);
+      else if (fallenUnit?.card.id === 'lizard') {
+        const laneNode = $('#player-board').querySelector(`[data-lane="${index}"]`);
+        laneNode?.insertAdjacentHTML('beforeend', '<span class="death-marker" aria-label="Derrotada">💀</span>');
+      }
       state.enemyCoins++;
       state.enemyScore = Math.min(SCORE_TO_WIN, state.enemyScore + 1);
       flashScoreGain('enemy');
@@ -759,7 +805,7 @@ function healLowestHp(board) {
 }
 
 function advanceEncounter() {
-  if (state.phase >= 90) {
+  if (state.phase >= CAMPAIGN_END_PHASE) {
     state.transitioning = false;
     state.busy = false;
     state.finished = true;
@@ -772,7 +818,7 @@ function advanceEncounter() {
   if (state.randomShopsEnabled && state.nextShopPhase === null && state.pendingPhase > 3) {
     state.nextShopPhase = chooseRandomShopPhase();
   }
-  if (state.phase % 10 === 0) {
+  if (state.phase % PHASES_PER_BIOME === 0) {
     state.routeMap = makeRouteMap();
     state.routeIndex = -1;
   } else {
@@ -791,7 +837,7 @@ function chooseMapRoute() {
   if (!$('#map-dialog').classList.contains('map-ready')) return;
   state.phase = state.pendingPhase;
   state.pendingPhase = null;
-  state.routeIndex = (state.phase - 1) % 10;
+  state.routeIndex = (state.phase - 1) % PHASES_PER_BIOME;
   $('#map-dialog').close();
   state.round = 1;
   state.selected = null;
@@ -810,7 +856,7 @@ function chooseMapRoute() {
   state.deck = shuffled(state.playerDeckList);
   while (state.hand.length < 5 && state.deck.length) state.hand.push(state.deck.pop());
   setupEncounter();
-  say(state.phase % 10 === 0
+  say(state.phase % PHASES_PER_BIOME === 0
     ? 'Um chefe entrou no campo. Derrote-o para avançar ao próximo bioma.'
     : `Você avançou para a fase ${state.phase}.`);
   showPhasePopup(state.phase);
@@ -841,7 +887,7 @@ function showMatchResult(result) {
     if (seal) seal.textContent = '✦';
     if (kicker) kicker.textContent = 'CAMPANHA CONCLUÍDA';
     if (title) title.textContent = 'Você venceu';
-    if (copy) copy.textContent = 'Você venceu a fase 90 e concluiu toda a campanha. Todos os biomas foram atravessados.';
+    if (copy) copy.textContent = 'Você venceu a fase 180 e concluiu toda a campanha. Todos os biomas foram atravessados.';
   } else if (result === 'loss') {
     if (seal) seal.textContent = '☾';
     if (kicker) kicker.textContent = 'O CREPÚSCULO FECHA';
