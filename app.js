@@ -212,7 +212,7 @@ function renderMarket() {
   const buyDisabled = state.lifeCoins < 2;
   const exchangeDisabled = state.coins < 2 || state.busy || state.finished;
   market.innerHTML = `
-    <div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn life-buy" data-buy ${buyDisabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 2 moedas da alma"><b class="silver-coin">◆</b> 2</button></div>
+    <div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn life-buy" data-buy ${buyDisabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 2 moedas da alma"><b class="life-coin">●</b> 2</button></div>
     <button class="exchange-btn" data-exchange ${exchangeDisabled?'disabled':''} aria-label="Trocar 2 moedas douradas por 1 moeda da alma"><b class="gold-coin">●●</b><span>→</span><b class="life-coin">●</b></button>`;
   market.querySelector('[data-buy]')?.addEventListener('click', purchase);
   market.querySelector('[data-exchange]')?.addEventListener('click', exchangeLifeCoin);
@@ -246,7 +246,6 @@ function buyAnimal(cardId, offerIndex) {
   if (!card) return;
   state.silverCoins -= 2;
   state.playerDeckList.push(cardId);
-  state.animalShopStock.splice(offerIndex, 1);
   state.history.push(`Briarn vendeu ${card.name} a você por 2 moedas de prata. A cópia foi adicionada ao baralho.`);
   renderDeckDialog();
   render();
