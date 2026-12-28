@@ -380,17 +380,10 @@ function advanceEnemyReserve() {
     const reserveUnit = state.enemyReserve[lane];
     if (!reserveUnit) continue;
 
-    if (!state.enemy[lane]) {
-      state.enemy[lane] = reserveUnit;
-      state.enemyReserve[lane] = null;
-      continue;
-    }
+    if (state.enemy[lane]) continue;
 
-    const openLane = state.enemy.findIndex((unit, index) => !unit && index !== lane);
-    if (openLane >= 0) {
-      state.enemy[openLane] = reserveUnit;
-      state.enemyReserve[lane] = null;
-    }
+    state.enemy[lane] = reserveUnit;
+    state.enemyReserve[lane] = null;
   }
 }
 
