@@ -42,10 +42,13 @@ function getEnemyDeckForPhase(phase) {
 }
 
 function makeRouteMap() {
-  const points = Array.from({ length: 10 }, (_, index) => ({
-    x: 50 + index * 100,
-    y: 120
-  }));
+  const points = Array.from({ length: 10 }, (_, index) => {
+    const row = index;
+    return {
+      x: 500,
+      y: 50 + row * 100
+    };
+  });
 
   return {
     points,
@@ -90,7 +93,7 @@ function renderBiomeMap() {
     return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${isAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 240 * 100}%" ${isAvailable ? 'data-map-start aria-label="Entrar na fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
   }).join('');
   void pendingIndex;
-  map.innerHTML = `<svg class="map-lines" viewBox="0 0 1000 240" role="img" aria-label="Trilha com dez fases">${paths.join('')}</svg>${dots}`;
+  map.innerHTML = `<svg class="map-lines" viewBox="0 0 1000 1000" role="img" aria-label="Trilha vertical com dez fases">${paths.join('')}</svg>${dots}`;
   return true;
 }
 function showBiomeMap() {
