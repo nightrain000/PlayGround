@@ -17,16 +17,29 @@ function makeUnit(cardId) { const card = byId[cardId]; return { uid: `${cardId}-
 function makeBoss() { return { uid:`plain-horse-${Math.random().toString(36).slice(2,8)}`, card:PLAIN_BOSS, hp:PLAIN_BOSS.hp }; }
 function shuffled(items) { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
 function makeRouteMap() {
+  const points = Array.from({ length: 10 }, (_, index) => ({
+    x: 50 + index * 100,
+    y: 120 + (index === 0 || index === 9 ? 0 : Math.round((Math.random() - 0.5) * 52))
+  }));
+
+  const branchIndexes = [];
+  for (let index = 1; index < 9; index++) {
+    if (Math.random() < 0.28) branchIndexes.push(index);
+  }
+
   return {
-    points: Array.from({ length: 10 }, (_, index) => ({
-      x: 50 + index * 100,
-      y: 120 + (index === 0 || index === 9 ? 0 : Math.round((Math.random() - 0.5) * 52)),
-      branches: index < 9 && Math.random() < 0.38
-    }))
+    points,
+    branchIndexes,
+    branchAt(index) {
+      return branchIndexes.includes(index);
+    }
   };
 }
 function biomeForPhase(phase) {
   return BIOMES[Math.min(Math.floor((phase - 1) / 10), BIOMES.length - 1)];
+}
+function absolutePhaseIsPending(phase) {
+  return phase === state.pendingPhase;
 }
 function renderBiomeMap() {
   const map = $('#biome-map');
@@ -43,13 +56,15 @@ function renderBiomeMap() {
     const from = state.routeMap.points[index];
     const to = state.routeMap.points[index + 1];
     const active = state.completedPhases.includes(start + index);
-    const branch = from.branches;
-    const curves = branch ? [-27, 27] : [0];
-    curves.forEach((offset) => {
+    const selectable = absolutePhaseIsPending(start + index);
+    const branches = state.routeMap.branchAt(index);
+    const curves = branches ? [-32, 32] : [0];
+    curves.forEach((offset, branchIndex) => {
       const middleX = (from.x + to.x) / 2;
       const middleY = (from.y + to.y) / 2 + offset;
       const d = `M ${from.x} ${from.y} Q ${middleX} ${middleY} ${to.x} ${to.y}`;
-      paths.push(`<path class="map-path ${active ? 'completed' : ''} ${branch ? 'branch-path' : ''}" d="${d}" aria-hidden="true" />`);
+      const isSelectable = selectable && branchIndex === 0;
+      paths.push(`<path class="map-path ${active ? 'completed' : ''} ${branches ? 'branch-path' : ''} ${isSelectable ? 'selectable' : ''}" d="${d}" ${isSelectable ? 'data-map-start tabindex="0"' : ''} aria-hidden="${isSelectable ? 'false' : 'true'}" />`);
     });
   }
   const dots = state.routeMap.points.map((point, index) => {
