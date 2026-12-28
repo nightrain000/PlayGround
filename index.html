@@ -93,7 +93,7 @@
         <section class="hand-section">
           <div class="hand-heading"><div><span class="tiny-label">SEU MENAGERIE DE BOLSO</span><h2>Escolha um companheiro <span id="hand-count">(5)</span></h2></div><div class="turn-hint" id="turn-hint"><span class="hint-dot"></span> Escolha uma carta e depois uma posição vazia</div></div>
           <div class="hand-row" id="player-hand" aria-label="Cartas na sua mão"></div>
-          <div class="play-controls"><div class="deck-info"><span class="deck-symbol">▤</span><span><b id="deck-count">10</b> cartas na bolsa</span><span class="deck-separator">·</span><span>Jogue um animal por turno</span></div><div class="action-controls"><button class="sacrifice-button" id="sacrifice-button" type="button">Sacrificar <span>☠</span></button><button class="end-turn" id="end-turn">Encerrar turno <span>→</span></button></div></div>
+          <div class="play-controls"><div class="deck-info"><span class="deck-symbol">▤</span><span><b id="deck-count">1</b> cartas na bolsa</span><span class="deck-separator">·</span><span>Jogue um animal por turno</span></div><div class="action-controls"><button class="deck-button" id="deck-button" type="button" aria-label="Ver baralho" title="Ver baralho">▤</button><button class="sacrifice-button" id="sacrifice-button" type="button">Sacrificar <span>☠</span></button><button class="end-turn" id="end-turn">Encerrar turno <span>→</span></button></div></div>
         </section>
       </section>
     </main>
@@ -107,6 +107,11 @@
       <p><b>3. Compre uma carta.</b> Derrote uma criatura ou ataque uma lane vazia para ganhar 1 moeda. Sacrifique uma criatura sua pelo mesmo valor. Com 3 moedas, compre uma carta misteriosa do Mercado Lunar.</p>
       <p><b>4. Seja o último em pé.</b> Quando seu clã fica sem animais após encerrar seu turno, a disputa termina.</p>
     </div><button class="dialog-okay" id="okay-rules">Voltar à floresta</button>
+  </dialog>
+
+  <dialog id="deck-dialog" class="deck-dialog">
+    <button class="dialog-close" id="close-deck" aria-label="Fechar">×</button><span class="tiny-label">SEU BARALHO</span><h2>Cartas disponíveis</h2>
+    <div class="deck-grid" id="deck-grid"></div>
   </dialog>
 
   <dialog id="result-dialog" class="result-dialog" aria-labelledby="result-title">

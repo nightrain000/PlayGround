@@ -22,12 +22,13 @@ function newGame() {
     player: [null, null, null, null],
     enemy: [null, null, null, null],
     enemyReserve: [null, null, null, null],
-    hand: ['rabbit','bird','squirrel','rabbit','squirrel'],
-    deck: shuffled(['rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit']),
+    hand: [],
+    deck: shuffled(['rabbit','rabbit','bird','bird','squirrel','squirrel']),
     enemyHand: ['squirrel','rabbit','bird','squirrel','rabbit'],
     enemyDeck: shuffled(['bird','squirrel','rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit','bird']),
     market: shuffled(CARDS.map((card) => card.id))[0], log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
   };
+  while (state.hand.length < 5 && state.deck.length) state.hand.push(state.deck.pop());
   setupEncounter();
   render();
 }
@@ -493,6 +494,27 @@ $('#sacrifice-button').addEventListener('click',()=>{
   if (state.sacrificing) state.selected = null;
   render();
 });
+function renderDeckDialog() {
+  const grouped = {};
+  const addCard = (id) => { grouped[id] = (grouped[id] || 0) + 1; };
+  state.hand.forEach(addCard);
+  state.deck.forEach(addCard);
+  state.player.forEach((unit) => { if (unit) addCard(unit.card.id); });
+
+  $('#deck-grid').innerHTML = CARDS.map((card) => {
+    const quantity = grouped[card.id] || 0;
+    return `<article class="deck-card" style="--glow:${card.glow}">
+      <span class="deck-card-art">${card.emoji}</span>
+      <b>${card.name}</b>
+      <small>⚔ ${card.atk} · ♥ ${card.hp}</small>
+      <span class="deck-quantity">×${quantity}</span>
+    </article>`;
+  }).join('');
+}
+
+$('#deck-button').addEventListener('click',()=>{ renderDeckDialog(); $('#deck-dialog').showModal(); });
+$('#close-deck').addEventListener('click',()=>$('#deck-dialog').close());
+$('#deck-dialog').addEventListener('click',(event)=>{ if(event.target===$('#deck-dialog')) $('#deck-dialog').close(); });
 $('#new-game').addEventListener('click',newGame);
 $('#rules-button').addEventListener('click',()=>$('#rules-dialog').showModal());
 $('#close-rules').addEventListener('click',()=>$('#rules-dialog').close());
