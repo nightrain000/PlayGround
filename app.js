@@ -18,9 +18,9 @@ function makeBoss() { return { uid:`plain-horse-${Math.random().toString(36).sli
 function shuffled(items) { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
 function newGame() {
   state = {
-    round: 1, phase: 1, coins: 0, enemyCoins: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
-    player: [makeUnit('rabbit'), null, makeUnit('squirrel'), null],
-    enemy: [null, makeUnit('bird'), null, makeUnit('rabbit')],
+    round: 1, phase: 1, coins: 0, enemyCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
+    player: [null, null, null, null],
+    enemy: [null, null, null, null],
     enemyReserve: [null, null, null, null],
     hand: ['rabbit','bird','squirrel','rabbit','squirrel'],
     deck: shuffled(['rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit']),
@@ -81,15 +81,19 @@ function renderMarket() {
 function setupEncounter() {
   state.enemy = [null, null, null, null];
   state.enemyReserve = [null, null, null, null];
+  state.player = [null, null, null, null];
+  state.score = 0;
+  state.enemyScore = 0;
+
   if (state.phase % 10 === 0) {
-    state.enemy[1] = makeBoss();
+    state.enemyReserve[1] = makeBoss();
   } else {
     const phaseDifficulty = Math.floor((state.phase - 1) / 3);
     const enemyCount = Math.min(1 + phaseDifficulty, 4);
     const open = [0,1,2,3];
     for (let i = 0; i < enemyCount; i++) {
       const lane = open.splice(Math.floor(Math.random() * open.length), 1)[0];
-      state.enemy[lane] = makeUnit(shuffled(CARDS.map(card => card.id))[0]);
+      state.enemyReserve[lane] = makeUnit(shuffled(CARDS.map(card => card.id))[0]);
     }
   }
 }
@@ -97,6 +101,10 @@ function setupEncounter() {
 function render() {
   renderBoard(state.enemy, true); renderEnemyReserve(); renderBoard(state.player, false); renderHand(); renderMarket();
   $('#coin-count').textContent = state.coins;
+  $('#score-count').textContent = state.score;
+  $('#enemy-score-count').textContent = state.enemyScore;
+  $('#score-count')?.closest('.score-purse')?.classList.toggle('score-ready', state.score >= 10);
+  $('#enemy-score-count')?.closest('.score-purse')?.classList.toggle('score-ready', state.enemyScore >= 10);
   const biomeIndex = Math.floor((state.phase - 1) / 10);
   const biome = BIOMES[Math.min(biomeIndex, BIOMES.length - 1)].toLocaleUpperCase('pt-BR');
   $('#biome-label').textContent = biome;
@@ -121,6 +129,35 @@ function render() {
 }
 function say(message) { state.log.push(message); state.history.push(message); if (state.log.length > 1) state.log = state.log.slice(-1); render(); }
 function showToast(message) { /* sem texto intermediário */ }
+function flashScoreGain(side) {
+  const purse = $(`#${side === 'player' ? 'score-count' : 'enemy-score-count'}`).closest('.score-purse');
+  purse?.classList.remove('score-gain');
+  void purse?.offsetWidth;
+  purse?.classList.add('score-gain');
+  window.setTimeout(() => purse?.classList.remove('score-gain'), 850);
+}
+function checkScoreWinner() {
+  if (state.finished) return true;
+  if (state.score >= 10 && state.enemyScore >= 10) {
+    state.finished = true;
+    showMatchResult('draw');
+    render();
+    return true;
+  }
+  if (state.score >= 10) {
+    state.finished = true;
+    showMatchResult('win');
+    render();
+    return true;
+  }
+  if (state.enemyScore >= 10) {
+    state.finished = true;
+    showMatchResult('loss');
+    render();
+    return true;
+  }
+  return false;
+}
 function showPhasePopup(phase) {
   let popup = $('#phase-popup');
   if (!popup) {
@@ -144,9 +181,12 @@ function placeSelected(lane) {
     if (!state.player[lane]) { showToast('Selecione uma criatura no tabuleiro.'); return; }
     state.player[lane] = null;
     state.coins++;
+    state.score = Math.min(10, state.score + 1);
     state.sacrificing = false;
-    state.history.push('Você sacrificou uma criatura e ganhou 1 moeda.');
+    state.history.push('Você sacrificou uma criatura e ganhou 1 moeda e 1 ponto.');
+    flashScoreGain('player');
     render();
+    checkScoreWinner();
     return;
   }
   if (state.player[lane]) { showToast('That lane is already occupied.'); return; }
@@ -255,8 +295,13 @@ async function combat(attackerSide) {
       damage[target] += attacker.card.atk;
     } else if (attackerSide === 'player') {
       state.coins++;
+      state.score = Math.min(10, state.score + 1);
       const laneNode = $('#enemy-board').querySelector(`[data-lane="${lane}"]`);
       laneNode?.classList.add('coin-earned');
+      laneNode?.insertAdjacentHTML('beforeend', '<span class="coin-pop" aria-hidden="true"><b>◉</b><em>+1</em></span>');
+      flashScoreGain('player');
+      window.setTimeout(() => laneNode?.classList.remove('coin-earned'), 900);
+      window.setTimeout(() => laneNode?.querySelector('.coin-pop')?.remove(), 1100);
     }
   }
 
@@ -318,12 +363,17 @@ async function combat(attackerSide) {
     if (attackerSide === 'player') {
       state.enemy[index] = null;
       state.coins++;
+      state.score = Math.min(10, state.score + 1);
+      flashScoreGain('player');
     } else {
       state.player[index] = null;
       state.enemyCoins++;
+      state.enemyScore = Math.min(10, state.enemyScore + 1);
+      flashScoreGain('enemy');
     }
   });
   render();
+  checkScoreWinner();
 }
 function advanceEncounter() {
   if (state.phase % 10 === 0) {
@@ -356,6 +406,7 @@ function advanceEncounter() {
 }
 
 function checkWinner() {
+  if (checkScoreWinner()) return true;
   if (countBeasts(state.enemy) > 0) return false;
 
   state.selected = null;
@@ -366,6 +417,7 @@ function checkWinner() {
   return true;
 }
 function checkPlayerTurnEnd() {
+  if (checkScoreWinner()) return true;
   if (countBeasts(state.player) > 0) return false;
 
   state.selected = null;
@@ -376,6 +428,8 @@ function checkPlayerTurnEnd() {
 }
 
 function checkPostEnemyCombat() {
+  if (checkScoreWinner()) return true;
+
   const playerAlive = countBeasts(state.player) > 0;
   const enemyAlive = countBeasts(state.enemy) > 0;
 
