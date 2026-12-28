@@ -109,7 +109,7 @@ function showBiomeMap() {
 }
 function newGame() {
   state = {
-    round: 1, phase: 1, playerPlaysThisTurn: 0, coins: 0, lifeCoins: 0, enemyCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
+    round: 1, phase: 1, playerPlaysThisTurn: 0, coins: 0, lifeCoins: 0, enemyCoins: 0, enemyLifeCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
     completedPhases: [], pendingPhase: null, routeMap: makeRouteMap(), routeIndex: 0,
     player: [null, null, null, null],
     enemy: [null, null, null, null],
@@ -232,6 +232,8 @@ function render() {
   renderBoard(state.enemy, true); renderEnemyReserve(); renderBoard(state.player, false); renderHand(); renderMarket();
   if ($('#coin-count')) $('#coin-count').textContent = state.coins;
   if ($('#life-count')) $('#life-count').textContent = state.lifeCoins;
+  if ($('#enemy-coin-count')) $('#enemy-coin-count').textContent = state.enemyCoins;
+  if ($('#enemy-life-count')) $('#enemy-life-count').textContent = state.enemyLifeCoins;
   if ($('#score-count')) $('#score-count').textContent = state.score;
   if ($('#enemy-score-count')) $('#enemy-score-count').textContent = state.enemyScore;
   $('#score-count')?.closest('.score-purse')?.classList.toggle('score-ready', state.score >= 10);
