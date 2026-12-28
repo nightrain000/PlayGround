@@ -11,6 +11,8 @@ const PLAIN_BOSS = {id:'plain-horse',name:'Cavalo da Planície',emoji:'🐴',atk
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
 const PLAYER_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
 const INITIAL_PLAYER_DECK = ['rabbit','rabbit','bird','bird','squirrel','squirrel'];
+const SCORE_TO_WIN = 1; // Temporário para depuração.
+const BRIARN_CARD_IDS = ['duck', 'goose', 'dove', 'rooster'];
 const ENEMY_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
 const BIOMES = [
   'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
@@ -135,10 +137,10 @@ function newGame() {
     enemy: [null, null, null, null],
     enemyReserve: [null, null, null, null],
     hand: [],
-    deck: shuffled(INITIAL_PLAYER_DECK),
+    playerDeckList: [...INITIAL_PLAYER_DECK], deck: shuffled(INITIAL_PLAYER_DECK),
     enemyHand: [],
     enemyDeck: [] ,
-    market: shuffled(PLAYER_CARD_IDS)[0], animalShopStock: [], log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
+    market: shuffled(PLAYER_CARD_IDS)[0], animalShopStock: null, log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
   };
   while (state.hand.length < 5 && state.deck.length) state.hand.push(state.deck.pop());
   setupEncounter();
@@ -217,33 +219,36 @@ function renderMarket() {
 function renderAnimalShop() {
   const stock = $('#animal-shop-stock');
   if (!stock) return;
-  if (!state.animalShopStock.length) {
-    state.animalShopStock = shuffled(['duck', 'goose', 'dove', 'rooster']).slice(0, 3);
+  if (state.animalShopStock === null) {
+    state.animalShopStock = Array.from({ length: 3 }, () => BRIARN_CARD_IDS[Math.floor(Math.random() * BRIARN_CARD_IDS.length)]);
   }
   const silverCount = $('#shop-life-count');
   if (silverCount) silverCount.textContent = state.silverCoins;
   stock.innerHTML = state.animalShopStock.map((cardId) => {
     const card = byId[cardId];
-    const buyDisabled = state.silverCoins < 2 || state.busy || state.finished;
+    const buyDisabled = state.silverCoins < 2 || state.finished || state.busy || state.transitioning;
     return `<article class="animal-shop-item" style="--glow:${card.glow}">
       <span class="animal-shop-art">${card.emoji}</span>
       <span class="animal-shop-info"><b>${card.name}</b><small>⚔ ${card.atk} · ♥ ${card.hp}</small><em>${card.ability}</em></span>
       <button type="button" class="animal-buy-btn" data-buy-animal="${cardId}" ${buyDisabled ? 'disabled' : ''} aria-label="Comprar ${card.name} por 2 moedas de prata"><i class="silver-coin">◆</i> 2</button>
     </article>`;
   }).join('') || '<div class="shop-sold-out">Briarn não tem mais animais à venda hoje.</div>';
-  stock.querySelectorAll('[data-buy-animal]').forEach((button) => {
-    button.addEventListener('click', () => buyAnimal(button.dataset.buyAnimal));
+  stock.querySelectorAll('[data-buy-animal]').forEach((button, index) => {
+    button.addEventListener('click', () => buyAnimal(button.dataset.buyAnimal, index));
   });
 }
-function buyAnimal(cardId) {
-  if (!state.animalShopStock.includes(cardId)) return;
-  if (state.silverCoins < 2 || state.busy || state.finished) return;
+function buyAnimal(cardId, offerIndex) {
+  if (!state.animalShopStock || state.animalShopStock[offerIndex] !== cardId) return;
+  if (state.silverCoins < 2 || state.finished || state.busy || state.transitioning) return;
   const card = byId[cardId];
+  if (!card) return;
   state.silverCoins -= 2;
-  state.hand.push(cardId);
-  state.animalShopStock = state.animalShopStock.filter((id) => id !== cardId);
-  state.history.push(`Briarn vendeu ${card.name} a você por 2 moedas de prata.`);
+  state.playerDeckList.push(cardId);
+  state.animalShopStock.splice(offerIndex, 1);
+  state.history.push(`Briarn vendeu ${card.name} a você por 2 moedas de prata. A cópia foi adicionada ao baralho.`);
+  renderDeckDialog();
   render();
+  renderAnimalShop();
 }
 function visitNextShop() {
   if (!state.nextShopPhase || !state.completedPhases.includes(state.nextShopPhase - 1)) return false;
@@ -324,8 +329,8 @@ function render() {
   if ($('#enemy-life-count')) $('#enemy-life-count').textContent = state.enemyLifeCoins;
   if ($('#score-count')) $('#score-count').textContent = state.score;
   if ($('#enemy-score-count')) $('#enemy-score-count').textContent = state.enemyScore;
-  $('#score-count')?.closest('.score-purse')?.classList.toggle('score-ready', state.score >= 10);
-  $('#enemy-score-count')?.closest('.score-purse')?.classList.toggle('score-ready', state.enemyScore >= 10);
+  $('#score-count')?.closest('.score-purse')?.classList.toggle('score-ready', state.score >= SCORE_TO_WIN);
+  $('#enemy-score-count')?.closest('.score-purse')?.classList.toggle('score-ready', state.enemyScore >= SCORE_TO_WIN);
   const biomeIndex = Math.floor((state.phase - 1) / 10);
   const biome = BIOMES[Math.min(biomeIndex, BIOMES.length - 1)].toLocaleUpperCase('pt-BR');
   const setText = (selector, value) => { const node = $(selector); if (node) node.textContent = value; };
@@ -393,17 +398,17 @@ function checkScoreWinner() {
     return false;
   }
 
-  if (state.score >= 10 && state.enemyScore >= 10) {
+  if (state.score >= SCORE_TO_WIN && state.enemyScore >= SCORE_TO_WIN) {
     state.finished = true;
     showMatchResult('draw');
     render();
     return true;
   }
-  if (state.score >= 10) {
+  if (state.score >= SCORE_TO_WIN) {
     completePhaseAndAdvance();
     return true;
   }
-  if (state.enemyScore >= 10) {
+  if (state.enemyScore >= SCORE_TO_WIN) {
     state.finished = true;
     showMatchResult('loss');
     render();
@@ -521,9 +526,11 @@ function purchase() {
   const purchasedId = PLAYER_CARD_IDS.includes(state.market) ? state.market : shuffled(PLAYER_CARD_IDS)[0];
   const purchased = byId[purchasedId];
   state.lifeCoins -= 2;
+  state.playerDeckList.push(purchasedId);
   state.hand.push(purchasedId);
   state.market = shuffled(PLAYER_CARD_IDS)[0];
-  state.history.push(`Você comprou uma carta misteriosa: ${purchased.name} entrou na sua mão.`);
+  state.history.push(`Você comprou uma carta misteriosa: ${purchased.name} entrou na sua mão e no baralho.`);
+  renderDeckDialog();
   render();
 }
 function draw(player) {
@@ -630,7 +637,7 @@ async function combat(attackerSide) {
         : $('#player-board').querySelector(`[data-lane="${lane}"]`);
       if (attackerSide === 'player') {
         state.coins++;
-        state.score = Math.min(10, state.score + 1);
+        state.score = Math.min(SCORE_TO_WIN, state.score + 1);
         laneNode?.classList.add('coin-earned');
         laneNode?.insertAdjacentHTML('beforeend', '<span class="coin-pop" aria-hidden="true"><b class="gold-coin">●</b><em>+1</em></span>');
         flashScoreGain('player');
@@ -638,7 +645,7 @@ async function combat(attackerSide) {
         window.setTimeout(() => laneNode?.querySelector('.coin-pop')?.remove(), 1100);
       } else {
         state.enemyCoins++;
-        state.enemyScore = Math.min(10, state.enemyScore + 1);
+        state.enemyScore = Math.min(SCORE_TO_WIN, state.enemyScore + 1);
         laneNode?.classList.add('coin-earned');
         laneNode?.insertAdjacentHTML('beforeend', '<span class="coin-pop" aria-hidden="true"><b class="gold-coin">●</b><em>+1</em></span>');
         flashScoreGain('enemy');
@@ -713,14 +720,14 @@ async function combat(attackerSide) {
       state.enemy[index] = null;
       if (fallenUnit?.card.id === 'dove') healLowestHp(state.enemy);
       state.coins++;
-      state.score = Math.min(10, state.score + 1);
+      state.score = Math.min(SCORE_TO_WIN, state.score + 1);
       flashScoreGain('player');
     } else {
       const fallenUnit = state.player[index];
       state.player[index] = null;
       if (fallenUnit?.card.id === 'dove') healLowestHp(state.player);
       state.enemyCoins++;
-      state.enemyScore = Math.min(10, state.enemyScore + 1);
+      state.enemyScore = Math.min(SCORE_TO_WIN, state.enemyScore + 1);
       flashScoreGain('enemy');
     }
   });
@@ -799,7 +806,7 @@ function chooseMapRoute() {
   state.score = 0;
   state.enemyScore = 0;
   state.hand = [];
-  state.deck = shuffled(INITIAL_PLAYER_DECK);
+  state.deck = shuffled(state.playerDeckList);
   while (state.hand.length < 5 && state.deck.length) state.hand.push(state.deck.pop());
   setupEncounter();
   say(state.phase % 10 === 0
@@ -941,15 +948,12 @@ $('#sacrifice-button')?.addEventListener('click',()=>{
 });
 function renderDeckDialog() {
   const grouped = {};
-  const addCard = (id) => { grouped[id] = (grouped[id] || 0) + 1; };
-  state.hand.forEach(addCard);
-  state.deck.forEach(addCard);
-  state.player.forEach((unit) => { if (unit) addCard(unit.card.id); });
+  state.playerDeckList.forEach((id) => { grouped[id] = (grouped[id] || 0) + 1; });
 
   const deckGrid = $('#deck-grid');
   if (!deckGrid) return;
   deckGrid.innerHTML = CARDS
-    .filter((card) => card.unlocked !== false && PLAYER_CARD_IDS.includes(card.id))
+    .filter((card) => PLAYER_CARD_IDS.includes(card.id) || grouped[card.id])
     .map((card) => {
       const quantity = grouped[card.id] || 0;
       return `<article class="deck-card" style="--glow:${card.glow}">
