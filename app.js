@@ -105,7 +105,8 @@ function renderBiomeMap() {
     const isCleared = isCompleted || absolutePhase < state.pendingPhase;
 
     if (isShop) {
-      return `<button type="button" class="map-dot shop-dot ${isAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" ${isAvailable ? 'data-open-animal-shop aria-label="Visitar a loja de animais de Briarn"' : 'disabled aria-label="Loja de Briarn bloqueada até concluir a fase anterior"'}>♞</button>`;
+      const shopUnlocked = isAvailable && state.completedPhases.includes(absolutePhase - 1);
+      return `<button type="button" class="map-dot shop-dot ${shopUnlocked ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" ${shopUnlocked ? 'data-open-animal-shop aria-label="Visitar a loja de animais de Briarn"' : 'disabled aria-label="Loja de Briarn bloqueada até concluir a fase anterior"'}>♞</button>`;
     }
 
     const label = isBoss ? '🐴' : '⚔';
@@ -224,17 +225,18 @@ function renderAnimalShop() {
   }
   const silverCount = $('#shop-life-count');
   if (silverCount) silverCount.textContent = state.silverCoins;
-  stock.innerHTML = state.animalShopStock.map((cardId) => {
+  stock.innerHTML = state.animalShopStock.map((cardId, offerIndex) => {
     const card = byId[cardId];
     const buyDisabled = state.silverCoins < 2 || state.finished;
-    return `<article class="animal-shop-item" style="--glow:${card.glow}">
+    return `<article class="animal-shop-item" data-offer-index="${offerIndex}" style="--glow:${card.glow}">
       <span class="animal-shop-art">${card.emoji}</span>
       <span class="animal-shop-info"><b>${card.name}</b><small>⚔ ${card.atk} · ♥ ${card.hp}</small><em>${card.ability}</em></span>
-      <button type="button" class="animal-buy-btn" data-buy-animal="${cardId}" ${buyDisabled ? 'disabled' : ''} aria-label="Comprar ${card.name} por 2 moedas de prata"><i class="silver-coin">◆</i> 2</button>
+      <button type="button" class="animal-buy-btn" data-buy-animal="${cardId}" data-offer-index="${offerIndex}" ${buyDisabled ? 'disabled' : ''} aria-label="Comprar ${card.name} por 2 moedas de prata"><i class="silver-coin">◆</i> 2</button>
     </article>`;
   }).join('') || '<div class="shop-sold-out">Briarn não tem mais animais à venda hoje.</div>';
-  stock.querySelectorAll('[data-buy-animal]').forEach((button, index) => {
-    button.addEventListener('click', () => buyAnimal(button.dataset.buyAnimal, index));
+  stock.querySelectorAll('[data-buy-animal]').forEach((button) => {
+    const offerIndex = Number(button.dataset.offerIndex);
+    button.addEventListener('click', () => buyAnimal(button.dataset.buyAnimal, offerIndex));
   });
 }
 function buyAnimal(cardId, offerIndex) {
