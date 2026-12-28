@@ -23,30 +23,42 @@ const $ = (selector) => document.querySelector(selector);
 function makeUnit(cardId) { const card = byId[cardId]; return { uid: `${cardId}-${Math.random().toString(36).slice(2,8)}`, card, hp: card.hp, roosterTurnReady: card.id === 'rooster' }; }
 function makeBoss() { return { uid:`plain-horse-${Math.random().toString(36).slice(2,8)}`, card:PLAIN_BOSS, hp:PLAIN_BOSS.hp }; }
 function shuffled(items) { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
+
+function getEnemyDeckForPhase(phase) {
+  if (phase % 10 === 0) return [];
+  if (phase <= 3) return ['bird','bird','squirrel','squirrel','rabbit','rabbit'];
+
+  const progression = {
+    4: ['bird','bird','squirrel','squirrel','rabbit','rabbit','bird'],
+    5: ['bird','bird','squirrel','squirrel','rabbit','rabbit','bird','squirrel'],
+    6: ['bird','bird','squirrel','squirrel','rabbit','rabbit','bird','squirrel','rabbit'],
+    7: ['bird','bird','squirrel','squirrel','rabbit','rabbit','bird','squirrel','rabbit','bird'],
+    8: ['bird','bird','squirrel','squirrel','rabbit','rabbit','bird','squirrel','rabbit','bird','squirrel'],
+    9: ['bird','bird','squirrel','squirrel','rabbit','rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit']
+  };
+
+  if (phase <= 9) return progression[phase];
+
+  const cycleDeck = ['bird','bird','squirrel','squirrel','rabbit','rabbit'];
+  let extra = 0;
+  for (let current = 4; current < phase; current++) {
+    if (current % 2 === 0 || current % 3 === 0) extra++;
+  }
+  for (let i = 0; i < extra; i++) cycleDeck.push(ENEMY_CARD_IDS[i % ENEMY_CARD_IDS.length]);
+  return cycleDeck;
+}
+
 function makeRouteMap() {
   const points = Array.from({ length: 10 }, (_, index) => ({
     x: 50 + index * 100,
-    y: 120 + (index === 0 || index === 9 ? 0 : Math.round((Math.random() - 0.5) * 52))
+    y: 120
   }));
-
-  const branches = [];
-  for (let index = 0; index < 8; index++) {
-    if (Math.random() < 0.28) {
-      const maxLength = Math.min(4, 9 - index);
-      const length = 2 + Math.floor(Math.random() * Math.max(1, maxLength - 1));
-      const mergeIndex = Math.min(index + length, 9);
-      if (mergeIndex > index + 1) {
-        branches.push({ startIndex: index, mergeIndex });
-        index = mergeIndex - 1;
-      }
-    }
-  }
 
   return {
     points,
-    branches,
-    branchFor(index) {
-      return branches.find(branch => index >= branch.startIndex && index < branch.mergeIndex);
+    branches: [],
+    branchFor() {
+      return null;
     }
   };
 }
@@ -71,30 +83,8 @@ function renderBiomeMap() {
     const from = state.routeMap.points[index];
     const to = state.routeMap.points[index + 1];
     const active = state.completedPhases.includes(start + index);
-    const selectable = absolutePhaseIsPending(start + index);
-    const branch = state.routeMap.branchFor(index);
-    const inBranch = Boolean(branch);
-    const branchChoice = inBranch ? state.routeChoice : null;
-
-    if (inBranch && index === branch.startIndex && selectable) {
-      [-32, 32].forEach((offset, branchIndex) => {
-        const middleX = (from.x + to.x) / 2;
-        const middleY = (from.y + to.y) / 2 + offset;
-        const d = `M ${from.x} ${from.y} Q ${middleX} ${middleY} ${to.x} ${to.y}`;
-        const variation = branchIndex === 0 ? 'A' : 'B';
-        paths.push(`<path class="map-path branch-path selectable ${branchChoice === variation ? 'chosen' : ''}" d="${d}" data-map-start data-route-choice="${variation}" tabindex="0" aria-label="Entrar na fase ${state.pendingPhase}, variação ${variation}" />`);
-      });
-    } else {
-      const sameBranch = inBranch;
-      [-32, 32].forEach((offset, branchIndex) => {
-        const middleX = (from.x + to.x) / 2;
-        const middleY = (from.y + to.y) / 2 + offset;
-        const d = `M ${from.x} ${from.y} Q ${middleX} ${middleY} ${to.x} ${to.y}`;
-        const variation = branchIndex === 0 ? 'A' : 'B';
-        const chosen = sameBranch && (!branchChoice || branchChoice === variation);
-        paths.push(`<path class="map-path ${active ? 'completed' : ''} ${sameBranch ? 'branch-path' : ''} ${chosen ? 'chosen' : ''}" d="${d}" aria-hidden="true" />`);
-      });
-    }
+    const d = `M ${from.x} ${from.y} L ${to.x} ${to.y}`;
+    paths.push(`<path class="map-path ${active ? 'completed' : ''}" d="${d}" aria-hidden="true" />`);
   }
   const dots = state.routeMap.points.map((point, index) => {
     const isBoss = index === 9;
@@ -124,14 +114,14 @@ function showBiomeMap() {
 function newGame() {
   state = {
     round: 1, phase: 1, coins: 0, silverCoins: 0, enemyCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
-    completedPhases: [], pendingPhase: null, routeChoice: null, routeMap: makeRouteMap(), routeIndex: 0,
+    completedPhases: [], pendingPhase: null, routeMap: makeRouteMap(), routeIndex: 0,
     player: [null, null, null, null],
     enemy: [null, null, null, null],
     enemyReserve: [null, null, null, null],
     hand: [],
     deck: shuffled(INITIAL_PLAYER_DECK),
-    enemyHand: ['squirrel','rabbit','bird','squirrel','rabbit'],
-    enemyDeck: shuffled(['bird','squirrel','rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit','bird']),
+    enemyHand: [],
+    enemyDeck: [] ,
     market: shuffled(PLAYER_CARD_IDS)[0], log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
   };
   while (state.hand.length < 5 && state.deck.length) state.hand.push(state.deck.pop());
@@ -197,13 +187,20 @@ function setupEncounter() {
 
   if (state.phase % 10 === 0) {
     state.enemyReserve[1] = makeBoss();
+    state.enemyDeck = [];
+    state.enemyHand = [];
   } else {
-    const phaseDifficulty = Math.floor((state.phase - 1) / 3);
-    const enemyCount = Math.min(1 + phaseDifficulty, 4);
+    state.enemyDeck = shuffled(getEnemyDeckForPhase(state.phase));
+    state.enemyHand = state.enemyDeck.splice(0, 5);
+
+    const enemyCount = state.phase <= 3
+      ? Math.min(2, state.enemyHand.length)
+      : Math.min(4, 2 + Math.floor((state.phase - 4) / 2));
     const open = [0,1,2,3];
     for (let i = 0; i < enemyCount; i++) {
-      const lane = open.splice(Math.floor(Math.random() * open.length), 1)[0];
-      state.enemyReserve[lane] = makeUnit(shuffled(ENEMY_CARD_IDS)[0]);
+      const lane = open.splice(i % open.length, 1)[0];
+      const id = state.enemyHand[i % state.enemyHand.length];
+      state.enemyReserve[lane] = makeUnit(id);
     }
   }
 }
@@ -622,10 +619,9 @@ function advanceEncounter() {
   render();
   showBiomeMap();
 }
-function chooseMapRoute(routeChoice) {
+function chooseMapRoute() {
   if (!state.pendingPhase || !state.transitioning) return;
   if (!$('#map-dialog').classList.contains('map-ready')) return;
-  if (routeChoice) state.routeChoice = routeChoice;
   state.phase = state.pendingPhase;
   state.pendingPhase = null;
   state.routeIndex = (state.phase - 1) % 10;
@@ -687,7 +683,10 @@ function showMatchResult(result) {
 function maybeEnemyPurchase() {
   if (state.enemyCoins>=3 && Math.random()<.45) {
     state.enemyCoins-=3;
-    const id=shuffled(ENEMY_CARD_IDS)[0]; state.enemyDeck.push(id);
+    const deckForPhase = getEnemyDeckForPhase(state.phase);
+    if (!deckForPhase.length) return;
+    const id = deckForPhase[Math.floor(Math.random() * deckForPhase.length)];
+    state.enemyDeck.push(id);
     state.history.push(`The Hollow Court added a ${byId[id].name} to its deck.`);
   }
 }
@@ -728,12 +727,12 @@ async function endShift() {
 }
 $('#biome-map').addEventListener('click', (event) => {
   const target = event.target.closest('[data-map-start]');
-  if (target) chooseMapRoute(target.dataset.routeChoice || null);
+  if (target) chooseMapRoute();
 });
 $('#biome-map').addEventListener('keydown', (event) => {
   if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-map-start]')) {
     event.preventDefault();
-    chooseMapRoute(event.target.dataset.routeChoice || null);
+    chooseMapRoute();
   }
 });
 $('#map-dialog').addEventListener('cancel', (event) => event.preventDefault());
