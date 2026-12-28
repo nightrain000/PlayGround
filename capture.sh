@@ -43,13 +43,24 @@ async function timed(label, fn) {
 
 ;(async () => {
   try {
-    browser = await timed('Browser launch', () => chromium.launch({
-      ...config.browser.launchOptions,
-      timeout: 30000
-    }))
+    try {
+      browser = await timed('Browser launch', () => chromium.launch({
+        ...config.browser.launchOptions,
+        timeout: 30000
+      }))
+    } catch (error) {
+      error.exitCode = 75
+      throw error
+    }
 
     for (const [name, width, height] of [['desktop', 1440, 900], ['mobile', 390, 844]]) {
-      const page = await timed(`${name} page setup`, () => browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }))
+      let page
+      try {
+        page = await timed(`${name} page setup`, () => browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }))
+      } catch (error) {
+        error.exitCode = 75
+        throw error
+      }
       page.setDefaultTimeout(30000)
 
       const pageErrors = []
@@ -69,7 +80,7 @@ async function timed(label, fn) {
         throw error
       }
 
-      await timed(`${name} rendered content`, () => page.locator('#title-screen').waitFor({ state: 'visible', timeout: 30000 }))
+      await timed(`${name} rendered content`, () => page.locator('#title-screen .title-menu #title-play').waitFor({ state: 'visible', timeout: 30000 }))
       await timed(`${name} fonts`, () => page.waitForFunction(() => document.fonts.status === 'loaded', null, { timeout: 30000 }))
       await timed(`${name} stabilize`, () => page.waitForTimeout(1200))
 
