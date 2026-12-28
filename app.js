@@ -373,7 +373,12 @@ async function combat(attackerSide) {
     }
   });
   render();
-  checkScoreWinner();
+  if (attackerSide === 'player') {
+    if (checkScoreWinner()) return;
+    checkWinner();
+  } else {
+    checkScoreWinner();
+  }
 }
 function advanceEncounter() {
   if (state.phase % 10 === 0) {
