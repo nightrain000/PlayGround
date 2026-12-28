@@ -11,11 +11,11 @@ const CARDS = [
   {id:'spider',name:'Aranha',emoji:'🕷️',atk:2,hp:1,silverValue:27,ability:'Ataca para frente e impede movimento lateral do alvo por 2 turnos',kind:'regular',glow:'#82727e'},
   {id:'lizard',name:'Lagartixa',emoji:'🦎',atk:1,hp:2,silverValue:24,ability:'Ao chegar a 0 de vida, muda-se para um lado livre e volta com 1 de vida',kind:'regular',glow:'#78a36f'}
 ];
-const PLAIN_BOSS = {id:'plain-horse',name:'Cavalo da Planície',emoji:'🐴',atk:3,hp:30,ability:'Ataca a menor vida',kind:'boss',glow:'#c5a86d'};
+const PLAIN_BOSS = {id:'plain-horse',name:'Cavalo da Planície',emoji:'🐴',atk:3,hp:20,ability:'Ataca a menor vida',kind:'boss',glow:'#c5a86d'};
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
 const PLAYER_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
 const INITIAL_PLAYER_DECK = ['rabbit','rabbit','bird','bird','squirrel','squirrel'];
-const SCORE_TO_WIN = 1; // Temporário para depuração.
+const SCORE_TO_WIN = 20;
 const PHASES_PER_BIOME = 20;
 const BIOMES = [
   'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
@@ -277,11 +277,11 @@ function renderAnimalShop() {
   if (silverCount) silverCount.textContent = state.silverCoins;
   stock.innerHTML = state.animalShopStock.map((cardId, offerIndex) => {
     const card = byId[cardId];
-    const buyDisabled = state.silverCoins < 2 || state.finished;
+    const buyDisabled = state.silverCoins < card.silverValue || state.finished;
     return `<article class="animal-shop-item" data-offer-index="${offerIndex}" style="--glow:${card.glow}">
       <span class="animal-shop-art">${card.emoji}</span>
       <span class="animal-shop-info"><b>${card.name}</b><small>⚔ ${card.atk} · ♥ ${card.hp}</small><em>${card.ability}</em></span>
-      <button type="button" class="animal-buy-btn" data-buy-animal="${cardId}" data-offer-index="${offerIndex}" ${buyDisabled ? 'disabled' : ''} aria-label="Comprar ${card.name} por 2 moedas de prata"><i class="silver-coin">◆</i> 2</button>
+      <button type="button" class="animal-buy-btn" data-buy-animal="${cardId}" data-offer-index="${offerIndex}" ${buyDisabled ? 'disabled' : ''} aria-label="Comprar ${card.name} por ${card.silverValue} moedas de prata"><i class="silver-coin">◆</i> ${card.silverValue}</button>
     </article>`;
   }).join('') || '<div class="shop-sold-out">Briarn não tem mais animais à venda hoje.</div>';
   stock.querySelectorAll('[data-buy-animal]').forEach((button) => {
@@ -291,12 +291,12 @@ function renderAnimalShop() {
 }
 function buyAnimal(cardId, offerIndex) {
   if (!state.animalShopStock || state.animalShopStock[offerIndex] !== cardId) return;
-  if (state.silverCoins < 2 || state.finished) return;
+  if (state.finished) return;
   const card = byId[cardId];
-  if (!card) return;
-  state.silverCoins -= 2;
+  if (!card || state.silverCoins < card.silverValue) return;
+  state.silverCoins -= card.silverValue;
   state.playerDeckList.push(cardId);
-  state.history.push(`Briarn vendeu ${card.name} a você por 2 moedas de prata. A cópia foi adicionada ao baralho.`);
+  state.history.push(`Briarn vendeu ${card.name} a você por ${card.silverValue} moedas de prata. A cópia foi adicionada ao baralho.`);
   renderDeckDialog();
   render();
   renderAnimalShop();
