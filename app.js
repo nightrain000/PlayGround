@@ -95,7 +95,7 @@ function renderBiomeMap() {
     const isCompleted = state.completedPhases.includes(absolutePhase);
     const isAvailable = absolutePhase === state.pendingPhase;
     const isCleared = isCompleted || absolutePhase < state.pendingPhase;
-    const label = isBoss ? '🐴' : String(index + 1);
+    const label = isBoss ? '🐴' : '⚔';
     return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${isAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 240 * 100}%" ${isAvailable ? 'data-map-start aria-label="Entrar na fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
   }).join('');
   void pendingIndex;
