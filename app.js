@@ -146,9 +146,15 @@ function checkScoreWinner() {
     return true;
   }
   if (state.score >= 10) {
-    state.finished = true;
-    showMatchResult('win');
-    render();
+    if (state.phase >= 90) {
+      state.finished = true;
+      showMatchResult('win');
+      render();
+    } else {
+      state.transitioning = true;
+      state.busy = false;
+      advanceEncounter();
+    }
     return true;
   }
   if (state.enemyScore >= 10) {
@@ -410,7 +416,10 @@ function advanceEncounter() {
   state.transitioning = false;
   state.busy = false;
   state.player = [null, null, null, null];
+  state.enemy = [null, null, null, null];
   state.enemyReserve = [null, null, null, null];
+  state.score = 0;
+  state.enemyScore = 0;
   setupEncounter();
   say(state.phase % 10 === 0
     ? 'Um chefe entrou no campo. Derrote-o para avançar ao próximo bioma.'
@@ -439,14 +448,14 @@ function showMatchResult(result) {
 
   dialog.className = `result-dialog result-${result}`;
   if (result === 'win') {
-    seal.textContent = '✦'; kicker.textContent = '10 PONTOS';
-    title.textContent = 'Você venceu'; copy.textContent = 'Você alcançou 10 pontos antes da Corte Oca. A partida terminou pela pontuação.';
+    seal.textContent = '✦'; kicker.textContent = 'CAMPANHA CONCLUÍDA';
+    title.textContent = 'Você venceu'; copy.textContent = 'Você venceu a fase 90 e concluiu toda a campanha. Todos os biomas foram atravessados.';
   } else if (result === 'loss') {
     seal.textContent = '☾'; kicker.textContent = 'O CREPÚSCULO FECHA';
-    title.textContent = 'A Corte venceu'; copy.textContent = 'A Corte Oca alcançou 10 pontos. A partida terminou pela pontuação.';
+    title.textContent = 'A Corte venceu'; copy.textContent = 'Seu clã ficou sem animais no campo. A noite pertence à Corte Oca.';
   } else {
     seal.textContent = '◌'; kicker.textContent = 'QUEDA COMPARTILHADA';
-    title.textContent = 'Empate'; copy.textContent = 'Os dois lados alcançaram 10 pontos simultaneamente.';
+    title.textContent = 'Empate'; copy.textContent = 'Os dois clãs caíram ao mesmo tempo. A floresta não escolhe vencedor.';
   }
 
   if (!dialog.open) dialog.showModal();
