@@ -2,7 +2,10 @@ const CARDS = [
   {id:'rabbit',name:'Coelho',emoji:'🐇',atk:1,hp:3,ability:'Ataca para frente',kind:'regular',glow:'#bd9c79'},
   {id:'bird',name:'Pássaro',emoji:'🐦',atk:1,hp:1,ability:'Ataca para frente',kind:'regular',glow:'#82909b'},
   {id:'squirrel',name:'Esquilo',emoji:'🐿️',atk:1,hp:2,ability:'Ataca para frente',kind:'regular',glow:'#d18e5d'},
-  {id:'rooster',name:'Galo',emoji:'🐓',atk:1,hp:2,ability:'Canta no primeiro turno: +1 ataque aos aliados adjacentes',kind:'regular',glow:'#d7a94f'}
+  {id:'rooster',name:'Galo',emoji:'🐓',atk:1,hp:2,ability:'Canta no primeiro turno: +1 ataque aos aliados adjacentes',kind:'regular',glow:'#d7a94f'},
+  {id:'duck',name:'Pato',emoji:'🦆',atk:1,hp:4,ability:'Ataca para frente',kind:'regular',glow:'#718778',unlocked:false},
+  {id:'goose',name:'Ganso',emoji:'🪿',atk:2,hp:3,ability:'Ataca para frente',kind:'regular',glow:'#a8a58f',unlocked:false},
+  {id:'dove',name:'Pomba',emoji:'🕊️',atk:0,hp:1,ability:'Ao morrer, cura o aliado com menos vida',kind:'regular',glow:'#c7ccd0',unlocked:false}
 ];
 const PLAIN_BOSS = {id:'plain-horse',name:'Cavalo da Planície',emoji:'🐴',atk:3,hp:30,ability:'Ataca a menor vida',kind:'boss',glow:'#c5a86d'};
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
@@ -552,12 +555,16 @@ async function combat(attackerSide) {
 
   fallen.forEach(index => {
     if (attackerSide === 'player') {
+      const fallenUnit = state.enemy[index];
       state.enemy[index] = null;
+      if (fallenUnit?.card.id === 'dove') healLowestHp(state.enemy);
       state.coins++;
       state.score = Math.min(10, state.score + 1);
       flashScoreGain('player');
     } else {
+      const fallenUnit = state.player[index];
       state.player[index] = null;
+      if (fallenUnit?.card.id === 'dove') healLowestHp(state.player);
       state.enemyCoins++;
       state.enemyScore = Math.min(10, state.enemyScore + 1);
       flashScoreGain('enemy');
@@ -567,6 +574,29 @@ async function combat(attackerSide) {
   render();
   checkScoreWinner();
 }
+
+function healLowestHp(board) {
+  let target = null;
+
+  board.forEach((unit, lane) => {
+    if (!unit || unit.hp <= 0) return;
+
+    if (!target
+      || unit.hp < target.unit.hp
+      || (unit.hp === target.unit.hp && lane < target.lane)) {
+      target = {unit, lane};
+    }
+  });
+
+  if (!target) return false;
+
+  const maxHp = target.unit.card.hp;
+  if (target.unit.hp >= maxHp) return false;
+
+  target.unit.hp = Math.min(maxHp, target.unit.hp + 1);
+  return true;
+}
+
 function advanceEncounter() {
   if (state.phase >= 90) {
     state.transitioning = false;
@@ -721,15 +751,17 @@ function renderDeckDialog() {
   state.deck.forEach(addCard);
   state.player.forEach((unit) => { if (unit) addCard(unit.card.id); });
 
-  $('#deck-grid').innerHTML = CARDS.map((card) => {
-    const quantity = grouped[card.id] || 0;
-    return `<article class="deck-card" style="--glow:${card.glow}">
-      <span class="deck-card-art">${card.emoji}</span>
-      <b>${card.name}</b>
-      <small>⚔ ${card.atk} · ♥ ${card.hp}</small>
-      <span class="deck-quantity">×${quantity}</span>
-    </article>`;
-  }).join('');
+  $('#deck-grid').innerHTML = CARDS
+    .filter((card) => card.unlocked !== false && PLAYER_CARD_IDS.includes(card.id))
+    .map((card) => {
+      const quantity = grouped[card.id] || 0;
+      return `<article class="deck-card" style="--glow:${card.glow}">
+        <span class="deck-card-art">${card.emoji}</span>
+        <b>${card.name}</b>
+        <small>⚔ ${card.atk} · ♥ ${card.hp}</small>
+        <span class="deck-quantity">×${quantity}</span>
+      </article>`;
+    }).join('');
 }
 
 $('#deck-button').addEventListener('click',()=>{ renderDeckDialog(); $('#deck-dialog').showModal(); });
