@@ -22,16 +22,24 @@ function makeRouteMap() {
     y: 120 + (index === 0 || index === 9 ? 0 : Math.round((Math.random() - 0.5) * 52))
   }));
 
-  const branchIndexes = [];
-  for (let index = 1; index < 9; index++) {
-    if (Math.random() < 0.28) branchIndexes.push(index);
+  const branches = [];
+  for (let index = 0; index < 8; index++) {
+    if (Math.random() < 0.28) {
+      const maxLength = Math.min(4, 9 - index);
+      const length = 2 + Math.floor(Math.random() * Math.max(1, maxLength - 1));
+      const mergeIndex = Math.min(index + length, 9);
+      if (mergeIndex > index + 1) {
+        branches.push({ startIndex: index, mergeIndex });
+        index = mergeIndex - 1;
+      }
+    }
   }
 
   return {
     points,
-    branchIndexes,
-    branchAt(index) {
-      return branchIndexes.includes(index);
+    branches,
+    branchFor(index) {
+      return branches.find(branch => index >= branch.startIndex && index < branch.mergeIndex);
     }
   };
 }
@@ -57,15 +65,29 @@ function renderBiomeMap() {
     const to = state.routeMap.points[index + 1];
     const active = state.completedPhases.includes(start + index);
     const selectable = absolutePhaseIsPending(start + index);
-    const branches = state.routeMap.branchAt(index);
-    const curves = branches ? [-32, 32] : [0];
-    curves.forEach((offset, branchIndex) => {
-      const middleX = (from.x + to.x) / 2;
-      const middleY = (from.y + to.y) / 2 + offset;
-      const d = `M ${from.x} ${from.y} Q ${middleX} ${middleY} ${to.x} ${to.y}`;
-      const isSelectable = selectable && branchIndex === 0;
-      paths.push(`<path class="map-path ${active ? 'completed' : ''} ${branches ? 'branch-path' : ''} ${isSelectable ? 'selectable' : ''}" d="${d}" ${isSelectable ? 'data-map-start tabindex="0"' : ''} aria-hidden="${isSelectable ? 'false' : 'true'}" />`);
-    });
+    const branch = state.routeMap.branchFor(index);
+    const inBranch = Boolean(branch);
+    const branchChoice = inBranch ? state.routeChoice : null;
+
+    if (inBranch && index === branch.startIndex && selectable) {
+      [-32, 32].forEach((offset, branchIndex) => {
+        const middleX = (from.x + to.x) / 2;
+        const middleY = (from.y + to.y) / 2 + offset;
+        const d = `M ${from.x} ${from.y} Q ${middleX} ${middleY} ${to.x} ${to.y}`;
+        const variation = branchIndex === 0 ? 'A' : 'B';
+        paths.push(`<path class="map-path branch-path selectable ${branchChoice === variation ? 'chosen' : ''}" d="${d}" data-map-start data-route-choice="${variation}" tabindex="0" aria-label="Entrar na fase ${state.pendingPhase}, variação ${variation}" />`);
+      });
+    } else {
+      const sameBranch = inBranch;
+      [-32, 32].forEach((offset, branchIndex) => {
+        const middleX = (from.x + to.x) / 2;
+        const middleY = (from.y + to.y) / 2 + offset;
+        const d = `M ${from.x} ${from.y} Q ${middleX} ${middleY} ${to.x} ${to.y}`;
+        const variation = branchIndex === 0 ? 'A' : 'B';
+        const chosen = sameBranch && (!branchChoice || branchChoice === variation);
+        paths.push(`<path class="map-path ${active ? 'completed' : ''} ${sameBranch ? 'branch-path' : ''} ${chosen ? 'chosen' : ''}" d="${d}" aria-hidden="true" />`);
+      });
+    }
   }
   const dots = state.routeMap.points.map((point, index) => {
     const isBoss = index === 9;
@@ -95,7 +117,7 @@ function showBiomeMap() {
 function newGame() {
   state = {
     round: 1, phase: 1, coins: 0, silverCoins: 0, enemyCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
-    completedPhases: [], pendingPhase: null, routeMap: makeRouteMap(), routeIndex: 0,
+    completedPhases: [], pendingPhase: null, routeChoice: null, routeMap: makeRouteMap(), routeIndex: 0,
     player: [null, null, null, null],
     enemy: [null, null, null, null],
     enemyReserve: [null, null, null, null],
@@ -543,9 +565,10 @@ function advanceEncounter() {
   render();
   showBiomeMap();
 }
-function chooseMapRoute() {
+function chooseMapRoute(routeChoice) {
   if (!state.pendingPhase || !state.transitioning) return;
   if (!$('#map-dialog').classList.contains('map-ready')) return;
+  if (routeChoice) state.routeChoice = routeChoice;
   state.phase = state.pendingPhase;
   state.pendingPhase = null;
   state.routeIndex = (state.phase - 1) % 10;
@@ -647,12 +670,13 @@ async function endShift() {
   render();
 }
 $('#biome-map').addEventListener('click', (event) => {
-  if (event.target.closest('[data-map-start]')) chooseMapRoute();
+  const target = event.target.closest('[data-map-start]');
+  if (target) chooseMapRoute(target.dataset.routeChoice || null);
 });
 $('#biome-map').addEventListener('keydown', (event) => {
   if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-map-start]')) {
     event.preventDefault();
-    chooseMapRoute();
+    chooseMapRoute(event.target.dataset.routeChoice || null);
   }
 });
 $('#map-dialog').addEventListener('cancel', (event) => event.preventDefault());
