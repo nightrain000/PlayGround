@@ -34,14 +34,32 @@
       <div><span class="title-kicker">COMPANHEIROS CONHECIDOS</span><h2>Bestiário</h2></div>
       <button class="title-button-title-back" id="bestiary-back" type="button">← Voltar</button>
     </div>
-    <div class="bestiary-grid">
-      <article class="bestiary-card"><div class="bestiary-emoji">🐇</div><span class="tiny-label">ATAQUE FRONTAL</span><h3>Coelho</h3><p>1 ataque · 3 vida</p></article>
-      <article class="bestiary-card"><div class="bestiary-emoji">🐦</div><span class="tiny-label">ATAQUE FRONTAL</span><h3>Pássaro</h3><p>1 ataque · 1 vida</p></article>
-      <article class="bestiary-card"><div class="bestiary-emoji">🐿️</div><span class="tiny-label">ATAQUE FRONTAL</span><h3>Esquilo</h3><p>1 ataque · 2 vida</p></article>
-      <article class="bestiary-card"><div class="bestiary-emoji">🐓</div><span class="tiny-label">NÃO DESBLOQUEADO</span><h3>Galo</h3><p>1 ataque · 2 vida</p></article>
-      <article class="bestiary-card"><div class="bestiary-emoji">🦆</div><span class="tiny-label">NÃO DESBLOQUEADO</span><h3>Pato</h3><p>1 ataque · 4 vida</p></article>
-      <article class="bestiary-card"><div class="bestiary-emoji">🪿</div><span class="tiny-label">NÃO DESBLOQUEADO</span><h3>Ganso</h3><p>2 ataque · 3 vida</p></article>
-      <article class="bestiary-card"><div class="bestiary-emoji">🕊️</div><span class="tiny-label">NÃO DESBLOQUEADO</span><h3>Pomba</h3><p>0 ataque · 1 vida · Cura ao morrer</p></article>
+    <div class="bestiary-scroll">
+      <section class="bestiary-biome">
+        <header class="bestiary-biome-header"><span class="bestiary-biome-icon">🌾</span><div><span class="tiny-label">BIOMA 1</span><h3>Planície</h3></div></header>
+        <div class="bestiary-grid">
+          <article class="bestiary-card"><div class="bestiary-emoji">🐇</div><span class="tiny-label">ATAQUE FRONTAL</span><h3>Coelho</h3><p>1 ataque · 3 vida</p></article>
+          <article class="bestiary-card"><div class="bestiary-emoji">🐦</div><span class="tiny-label">ATAQUE FRONTAL</span><h3>Pássaro</h3><p>1 ataque · 1 vida</p></article>
+          <article class="bestiary-card"><div class="bestiary-emoji">🐿️</div><span class="tiny-label">ATAQUE FRONTAL</span><h3>Esquilo</h3><p>1 ataque · 2 vida</p></article>
+        </div>
+      </section>
+
+      <section class="bestiary-biome">
+        <header class="bestiary-biome-header"><span class="bestiary-biome-icon">🌲</span><div><span class="tiny-label">BIOMAS BLOQUEADOS</span><h3>Floresta e além</h3></div></header>
+        <div class="bestiary-grid">
+          <article class="bestiary-card locked"><div class="bestiary-emoji">🐓</div><span class="tiny-label">NÃO DESBLOQUEADO</span><h3>Galo</h3><p>1 ataque · 2 vida</p></article>
+          <article class="bestiary-card locked"><div class="bestiary-emoji">🦆</div><span class="tiny-label">NÃO DESBLOQUEADO</span><h3>Pato</h3><p>1 ataque · 4 vida</p></article>
+          <article class="bestiary-card locked"><div class="bestiary-emoji">🪿</div><span class="tiny-label">NÃO DESBLOQUEADO</span><h3>Ganso</h3><p>2 ataque · 3 vida</p></article>
+          <article class="bestiary-card locked"><div class="bestiary-emoji">🕊️</div><span class="tiny-label">NÃO DESBLOQUEADO</span><h3>Pomba</h3><p>0 ataque · 1 vida · Cura ao morrer</p></article>
+        </div>
+      </section>
+
+      <section class="bestiary-biome">
+        <header class="bestiary-biome-header"><span class="bestiary-biome-icon">♜</span><div><span class="tiny-label">CHEFÃO DA PLANÍCIE</span><h3>Corte Oca</h3></div></header>
+        <div class="bestiary-grid">
+          <article class="bestiary-card boss-card"><div class="bestiary-emoji">🐴</div><span class="tiny-label">BOSS · FASE 10</span><h3>Cavalo da Planície</h3><p>3 ataque · 30 vida · Ataca a menor vida</p></article>
+        </div>
+      </section>
     </div>
   </section>
 
@@ -82,7 +100,7 @@
         <div class="matchbar">
           <div class="player-identity enemy-identity"><div class="avatar enemy-avatar">♟</div><div><span class="tiny-label">SEU OPONENTE</span><strong>A Corte Oca</strong></div><div class="score-purse enemy-score" aria-label="Pontuação da Corte Oca"><span>PONTOS</span><b id="enemy-score-count">0</b><small>/10</small></div></div>
           <div class="match-center"><span class="match-line"></span><span class="match-seal">VS</span><span class="match-line"></span></div>
-          <div class="player-identity you-identity"><div class="avatar you-avatar">✿</div><div><span class="tiny-label">SEU CLÃ</span><strong>Você</strong></div><div class="score-purse player-score" aria-label="Sua pontuação"><span>PONTOS</span><b id="score-count">0</b><small>/10</small></div><div class="coin-purse"><span class="gold-coin">●</span><b id="coin-count">0</b></div><div class="silver-purse" title="Moedas de prata acumuladas"><span>◈</span><b id="silver-count">0</b></div></div>
+          <div class="player-identity you-identity"><div class="avatar you-avatar">✿</div><div><span class="tiny-label">SEU CLÃ</span><strong>Você</strong></div><div class="score-purse player-score" aria-label="Sua pontuação"><span>PONTOS</span><b id="score-count">0</b><small>/10</small></div><div class="coin-purse"><span>◉</span><b id="coin-count">0</b></div></div>
         </div>
 
         <section class="battlefield" aria-label="Campo de batalha">
@@ -116,15 +134,6 @@
   <dialog id="deck-dialog" class="deck-dialog">
     <button class="dialog-close" id="close-deck" aria-label="Fechar">×</button><span class="tiny-label">SEU BARALHO</span><h2>Cartas disponíveis</h2>
     <div class="deck-grid" id="deck-grid"></div>
-  </dialog>
-
-  <dialog id="map-dialog" class="map-dialog" aria-label="Mapa do bioma">
-    <div class="map-scroll">
-      <span class="tiny-label">TRILHA DO BIOMA</span>
-      <h2 id="map-title">Mapa da região</h2>
-      <div id="biome-map" class="biome-map" aria-label="Mapa gerado aleatoriamente"></div>
-      <p class="map-route-copy" id="map-route-copy">Escolha o próximo caminho.</p>
-    </div>
   </dialog>
 
   <dialog id="result-dialog" class="result-dialog" aria-labelledby="result-title">
