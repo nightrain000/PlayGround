@@ -24,14 +24,42 @@ const BIOMES = [
 const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * BIOMES.length;
 const BRIARN_CARD_IDS = ['duck', 'goose', 'dove', 'rooster'];
 function makeBriarnPhaseOffsets() {
-  const normalPhaseOffsets = Array.from({ length: PHASES_PER_BIOME - 1 }, (_, index) => index + 1);
-  return BIOMES.map((_, biomeIndex) => {
+  const offsetsByBiome = Array.from({ length: BIOMES.length }, () => []);
+  const selectedPhases = [];
+
+  for (let biomeIndex = 0; biomeIndex < BIOMES.length; biomeIndex++) {
+    const biomeStart = biomeIndex * PHASES_PER_BIOME + 1;
+    const encounterCount = 2;
+    const candidates = shuffled(
+      Array.from({ length: PHASES_PER_BIOME - 1 }, (_, index) => biomeStart + index)
+        .filter(phase => selectedPhases.every(selected => Math.abs(phase - selected) >= 4))
+        .filter(phase => phase % PHASES_PER_BIOME !== 0)
+    );
+
     if (biomeIndex === 0) {
-      const randomOffset = shuffled(normalPhaseOffsets.filter(offset => offset !== 3))[0];
-      return [3, randomOffset].sort((a, b) => a - b);
+      candidates.sort((a, b) => (a === biomeStart + 2 ? -1 : b === biomeStart + 2 ? 1 : 0));
     }
-    return shuffled(normalPhaseOffsets).slice(0, 2).sort((a, b) => a - b);
-  });
+
+    const chosen = [];
+    for (const candidate of candidates) {
+      if (chosen.every(selected => Math.abs(candidate - selected) >= 4)
+        && selectedPhases.every(selected => Math.abs(candidate - selected) >= 4)) {
+        chosen.push(candidate);
+        if (chosen.length === encounterCount) break;
+      }
+    }
+
+    if (chosen.length !== encounterCount) {
+      throw new Error(`Não foi possível distribuir encontros de Briarn no bioma ${biomeIndex + 1}`);
+    }
+
+    selectedPhases.push(...chosen);
+    offsetsByBiome[biomeIndex] = chosen
+      .map(phase => phase - biomeStart + 1)
+      .sort((a, b) => a - b);
+  }
+
+  return offsetsByBiome;
 }
 const ENEMY_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
 let state;
@@ -372,6 +400,10 @@ function render() {
   if ($('#enemy-life-count')) $('#enemy-life-count').textContent = state.enemyLifeCoins;
   if ($('#score-count')) $('#score-count').textContent = state.score;
   if ($('#enemy-score-count')) $('#enemy-score-count').textContent = state.enemyScore;
+  const playerScoreLimit = $('#score-count')?.closest('.score-purse')?.querySelector('small');
+  const enemyScoreLimit = $('#enemy-score-count')?.closest('.score-purse')?.querySelector('small');
+  if (playerScoreLimit) playerScoreLimit.textContent = `/${SCORE_TO_WIN}`;
+  if (enemyScoreLimit) enemyScoreLimit.textContent = `/${SCORE_TO_WIN}`;
   $('#score-count')?.closest('.score-purse')?.classList.toggle('score-ready', state.score >= SCORE_TO_WIN);
   $('#enemy-score-count')?.closest('.score-purse')?.classList.toggle('score-ready', state.enemyScore >= SCORE_TO_WIN);
   const biomeIndex = Math.floor((state.phase - 1) / PHASES_PER_BIOME);
