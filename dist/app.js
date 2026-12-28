@@ -226,7 +226,7 @@ function renderAnimalShop() {
   if (silverCount) silverCount.textContent = state.silverCoins;
   stock.innerHTML = state.animalShopStock.map((cardId) => {
     const card = byId[cardId];
-    const buyDisabled = state.silverCoins < 2 || state.finished || state.busy || state.transitioning;
+    const buyDisabled = state.silverCoins < 2 || state.finished;
     return `<article class="animal-shop-item" style="--glow:${card.glow}">
       <span class="animal-shop-art">${card.emoji}</span>
       <span class="animal-shop-info"><b>${card.name}</b><small>⚔ ${card.atk} · ♥ ${card.hp}</small><em>${card.ability}</em></span>
@@ -239,7 +239,7 @@ function renderAnimalShop() {
 }
 function buyAnimal(cardId, offerIndex) {
   if (!state.animalShopStock || state.animalShopStock[offerIndex] !== cardId) return;
-  if (state.silverCoins < 2 || state.finished || state.busy || state.transitioning) return;
+  if (state.silverCoins < 2 || state.finished) return;
   const card = byId[cardId];
   if (!card) return;
   state.silverCoins -= 2;
