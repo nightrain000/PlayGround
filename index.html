@@ -90,7 +90,7 @@
         </section>
         <section class="rail-card market-card">
           <div class="section-title"><div><span class="tiny-label">COMPANHEIRO À VENDA</span><h2>Mercado lunar</h2></div><span class="bag-icon">♧</span></div>
-          <p class="market-note">Uma carta por <b>1 moeda de vida</b>. Troque <b>3 douradas</b> por <b>1 vermelha</b>.</p>
+          <p class="market-note">Uma carta por <b>2 moedas da alma</b>. Troque <b>2 douradas</b> por <b>1 da alma</b>.</p>
           <div id="market-items" class="market-items"></div>
           <div class="market-foot"><span>A IDENTIDADE É REVELADA APÓS A COMPRA</span><span class="refresh-icon">☾</span></div>
         </section>
@@ -148,6 +148,17 @@
   <dialog id="deck-dialog" class="deck-dialog">
     <button class="dialog-close" id="close-deck" aria-label="Fechar">×</button><span class="tiny-label">SEU BARALHO</span><h2>Cartas disponíveis</h2>
     <div class="deck-grid" id="deck-grid"></div>
+  </dialog>
+
+  <dialog id="animal-shop-dialog" class="animal-shop-dialog" aria-labelledby="animal-shop-title">
+    <button class="dialog-close" id="close-animal-shop" aria-label="Fechar loja" type="button">×</button>
+    <span class="tiny-label">COMÉRCIO DAS PEGADAS</span>
+    <div class="shopkeeper">
+      <span class="shopkeeper-seal" aria-hidden="true">♞</span>
+      <div><h2 id="animal-shop-title">Briarn, o Guardião das Pegadas</h2><p>Patrulheiro dos caminhos verdes e ofertante de novas criaturas.</p></div>
+    </div>
+    <div class="shop-currency"><span>Suas moedas da alma</span><b><i class="life-coin">●</i> <span id="shop-life-count">0</span></b></div>
+    <div id="animal-shop-stock" class="animal-shop-stock" aria-live="polite"></div>
   </dialog>
 
   <dialog id="map-dialog" class="map-dialog" aria-labelledby="map-title">

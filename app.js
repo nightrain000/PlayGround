@@ -91,8 +91,10 @@ function renderBiomeMap() {
     const label = isBoss ? '🐴' : '⚔';
     return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${isAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" ${isAvailable ? 'data-map-start aria-label="Entrar na fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
   }).join('');
+  const shopPoint = { x: state.routeMap.points[4].x + (state.routeMap.points[4].x > 500 ? -170 : 170), y: state.routeMap.points[4].y };
+  const shopDot = `<button type="button" class="map-dot shop-dot" style="--map-x:${shopPoint.x / 10}%;--map-y:${shopPoint.y / 1000 * 100}%" data-open-animal-shop aria-label="Visitar a loja de animais de Briarn">♞</button>`;
   void pendingIndex;
-  map.innerHTML = `<div class="map-canvas"><svg class="map-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" aria-label="Trilha vertical com dez fases">${paths.join('')}</svg>${dots}</div>`;
+  map.innerHTML = `<div class="map-canvas"><svg class="map-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" aria-label="Trilha vertical com dez fases">${paths.join('')}</svg>${dots}${shopDot}</div>`;
   return true;
 }
 function showBiomeMap() {
@@ -120,7 +122,7 @@ function newGame() {
     deck: shuffled(INITIAL_PLAYER_DECK),
     enemyHand: [],
     enemyDeck: [] ,
-    market: shuffled(PLAYER_CARD_IDS)[0], log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
+    market: shuffled(PLAYER_CARD_IDS)[0], animalShopStock: [], log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
   };
   while (state.hand.length < 5 && state.deck.length) state.hand.push(state.deck.pop());
   setupEncounter();
@@ -196,6 +198,37 @@ function renderMarket() {
   market.querySelector('[data-buy]')?.addEventListener('click', purchase);
   market.querySelector('[data-exchange]')?.addEventListener('click', exchangeLifeCoin);
 }
+function renderAnimalShop() {
+  const stock = $('#animal-shop-stock');
+  if (!stock) return;
+  if (!state.animalShopStock.length) {
+    state.animalShopStock = shuffled(['duck', 'goose', 'dove', 'rooster']).slice(0, 3);
+  }
+  const lifeCount = $('#shop-life-count');
+  if (lifeCount) lifeCount.textContent = state.lifeCoins;
+  stock.innerHTML = state.animalShopStock.map((cardId) => {
+    const card = byId[cardId];
+    const buyDisabled = state.lifeCoins < 2 || state.busy || state.finished;
+    return `<article class="animal-shop-item" style="--glow:${card.glow}">
+      <span class="animal-shop-art">${card.emoji}</span>
+      <span class="animal-shop-info"><b>${card.name}</b><small>⚔ ${card.atk} · ♥ ${card.hp}</small><em>${card.ability}</em></span>
+      <button type="button" class="animal-buy-btn" data-buy-animal="${cardId}" ${buyDisabled ? 'disabled' : ''} aria-label="Comprar ${card.name} por 2 moedas da alma"><i class="life-coin">●</i> 2</button>
+    </article>`;
+  }).join('') || '<div class="shop-sold-out">Briarn não tem mais animais à venda hoje.</div>';
+  stock.querySelectorAll('[data-buy-animal]').forEach((button) => {
+    button.addEventListener('click', () => buyAnimal(button.dataset.buyAnimal));
+  });
+}
+function buyAnimal(cardId) {
+  if (!state.animalShopStock.includes(cardId)) return;
+  if (state.lifeCoins < 2 || state.busy || state.finished) return;
+  const card = byId[cardId];
+  state.lifeCoins -= 2;
+  state.hand.push(cardId);
+  state.animalShopStock = state.animalShopStock.filter((id) => id !== cardId);
+  state.history.push(`Briarn vendeu ${card.name} a você por 2 moedas da alma.`);
+  render();
+}
 function setupEncounter() {
   state.enemy = [null, null, null, null];
   state.enemyReserve = [null, null, null, null];
@@ -233,7 +266,7 @@ function setupEncounter() {
 }
 
 function render() {
-  renderBoard(state.enemy, true); renderEnemyReserve(); renderBoard(state.player, false); renderHand(); renderMarket();
+  renderBoard(state.enemy, true); renderEnemyReserve(); renderBoard(state.player, false); renderHand(); renderMarket(); renderAnimalShop();
   if ($('#coin-count')) $('#coin-count').textContent = state.coins;
   if ($('#silver-count')) $('#silver-count').textContent = state.silverCoins;
   if ($('#life-count')) $('#life-count').textContent = state.lifeCoins;
@@ -818,6 +851,13 @@ async function endShift() {
 const biomeMap = $('#biome-map');
 if (biomeMap) {
   biomeMap.addEventListener('click', (event) => {
+    const shopTarget = event.target.closest('[data-open-animal-shop]');
+    if (shopTarget) {
+      event.preventDefault();
+      renderAnimalShop();
+      $('#animal-shop-dialog')?.showModal();
+      return;
+    }
     const target = event.target.closest('[data-map-start]');
     if (target) chooseMapRoute();
   });
@@ -829,6 +869,11 @@ if (biomeMap) {
   });
 }
 $('#map-dialog')?.addEventListener('cancel', (event) => event.preventDefault());
+$('#close-animal-shop')?.addEventListener('click', () => $('#animal-shop-dialog')?.close());
+$('#animal-shop-dialog')?.addEventListener('cancel', (event) => event.preventDefault());
+$('#animal-shop-dialog')?.addEventListener('click', (event) => {
+  if (event.target === $('#animal-shop-dialog')) $('#animal-shop-dialog').close();
+});
 $('#end-turn')?.addEventListener('click',endShift);
 $('#sacrifice-button')?.addEventListener('click',()=>{
   if (state.busy || state.finished) return;
