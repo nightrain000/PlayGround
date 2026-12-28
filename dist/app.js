@@ -21,7 +21,7 @@ const BIOMES = [
   'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
   'Montanhas de Gelo', 'Oceano', 'Profundo Oceano', 'Abismo'
 ];
-const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * BIOMES.length;
+const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * 9;
 const BRIARN_CARD_IDS = ['duck', 'goose', 'dove', 'rooster'];
 function makeBriarnPhaseOffsets() {
   const offsetsByBiome = Array.from({ length: BIOMES.length }, () => []);
