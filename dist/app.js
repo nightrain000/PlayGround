@@ -90,7 +90,7 @@ function renderBiomeMap() {
     const isAvailable = absolutePhase === state.pendingPhase;
     const isCleared = isCompleted || absolutePhase < state.pendingPhase;
     const label = isBoss ? '🐴' : '⚔';
-    return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${isAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 240 * 100}%" ${isAvailable ? 'data-map-start aria-label="Entrar na fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
+    return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${isAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" ${isAvailable ? 'data-map-start aria-label="Entrar na fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
   }).join('');
   void pendingIndex;
   map.innerHTML = `<svg class="map-lines" viewBox="0 0 1000 1000" role="img" aria-label="Trilha vertical com dez fases">${paths.join('')}</svg>${dots}`;
@@ -350,11 +350,11 @@ function completePhaseAndAdvance() {
     victory.className = 'phase-victory';
     victory.setAttribute('role', 'status');
     victory.setAttribute('aria-live', 'polite');
-    victory.innerHTML = '<span class="phase-victory-seal">✦</span><b>VOCÊ VENCEU</b><small>Conquistou a fase <strong></strong></small><em>0 moedas de vida</em>';
+    victory.innerHTML = '<span class="phase-victory-seal">✦</span><b>VOCÊ VENCEU</b><small>Conquistou a fase <strong></strong></small><em>0 moedas de prata</em>';
     document.body.appendChild(victory);
   }
   victory.querySelector('small strong').textContent = String(state.phase).padStart(2, '0');
-  victory.querySelector('em').textContent = `${state.lifeCoins} moedas de vida`;
+  victory.querySelector('em').textContent = `${state.silverCoins} moedas de prata`;
   victory.classList.remove('visible');
   void victory.offsetWidth;
   victory.classList.add('visible');
