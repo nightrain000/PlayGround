@@ -1,7 +1,8 @@
 const CARDS = [
-  {id:'rabbit',name:'Thistle Rabbit',emoji:'🐇',atk:2,hp:3,ability:'Fleet-footed',kind:'regular',glow:'#bd9c79'},
-  {id:'bird',name:'Dusk Finch',emoji:'🐦',atk:2,hp:2,ability:'Night hunter',kind:'regular',glow:'#82909b'},
-  {id:'squirrel',name:'Penny Squirrel',emoji:'🐿️',atk:1,hp:3,ability:'Quick-footed',kind:'regular',glow:'#d18e5d'}
+  {id:'rabbit',name:'Coelho',emoji:'🐇',atk:1,hp:3,ability:'Ataca para frente',kind:'regular',glow:'#bd9c79'},
+  {id:'bird',name:'Pássaro',emoji:'🐦',atk:1,hp:1,ability:'Ataca para frente',kind:'regular',glow:'#82909b'},
+  {id:'squirrel',name:'Esquilo',emoji:'🐿️',atk:1,hp:2,ability:'Ataca para frente',kind:'regular',glow:'#d18e5d'},
+  {id:'rooster',name:'Galo',emoji:'🐓',abilityEmoji:'🐔',atk:1,hp:2,ability:'Canta no primeiro turno: +1 ataque aos aliados adjacentes',kind:'regular',glow:'#d7a94f'}
 ];
 const PLAIN_BOSS = {id:'plain-horse',name:'Cavalo da Planície',emoji:'🐴',atk:3,hp:30,ability:'Ataca a menor vida',kind:'boss',glow:'#c5a86d'};
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
@@ -13,7 +14,7 @@ let state;
 let toastTimer;
 const $ = (selector) => document.querySelector(selector);
 
-function makeUnit(cardId) { const card = byId[cardId]; return { uid: `${cardId}-${Math.random().toString(36).slice(2,8)}`, card, hp: card.hp }; }
+function makeUnit(cardId) { const card = byId[cardId]; return { uid: `${cardId}-${Math.random().toString(36).slice(2,8)}`, card, hp: card.hp, roosterTurnReady: card.id === 'rooster' }; }
 function makeBoss() { return { uid:`plain-horse-${Math.random().toString(36).slice(2,8)}`, card:PLAIN_BOSS, hp:PLAIN_BOSS.hp }; }
 function shuffled(items) { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
 function makeRouteMap() {
@@ -137,9 +138,11 @@ function renderUnit(unit, opponent=false) {
   if (!unit) return '';
   const card = unit.card;
   const directionLabel = 'para frente';
-  return `<div class="unit-card ${opponent?'opponent':''}" style="--glow:${card.glow}" title="${card.name}: ${card.atk} damage, ${unit.hp}/${card.hp} life, attacks ${directionLabel}">
-    <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${unit.hp}</span><span class="attack-direction" aria-label="Ataque ${directionLabel}">↑</span><span class="stat-claw" aria-label="Dano">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
-    <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
+  const abilityBadge = card.abilityEmoji ? `<span aria-label="Canto do galo">${card.abilityEmoji}</span>` : '';
+  const effectiveAtk = unit.roosterBuff ? card.atk + 1 : card.atk;
+  return `<div class="unit-card ${opponent?'opponent':''}" style="--glow:${card.glow}" title="${card.name}: ${effectiveAtk} damage, ${unit.hp}/${card.hp} life, attacks ${directionLabel}">
+    <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${unit.hp}</span><span class="attack-direction" aria-label="Ataque ${directionLabel}">↑</span><span class="stat-claw" aria-label="Dano">⚔ ${effectiveAtk}</span></span><span class="card-art">${card.emoji}</span>
+    <span class="card-info"><span class="card-name">${card.name} ${abilityBadge}</span><span class="card-ability">${card.ability}</span></span>
   </div>`;
 }
 function renderBoard(board, opponent=false) {
@@ -159,9 +162,10 @@ function renderEnemyReserve() {
 function renderHand() {
   $('#player-hand').innerHTML = state.hand.map((id, index) => {
     const card = byId[id];
+    const abilityBadge = card.abilityEmoji ? `<span aria-label="Canto do galo">${card.abilityEmoji}</span>` : '';
     return `<button class="hand-card ${state.selected===index?'selected':''} ${state.busy||state.finished?'unavailable':''}" data-hand="${index}" style="--glow:${card.glow}" aria-label="${card.name}, ${card.atk} attack, ${card.hp} life, ${card.ability}${state.selected===index?', selected':''}" ${state.busy||state.finished?'disabled':''}>
       <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">↑</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
-      <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
+      <span class="card-info"><span class="card-name">${card.name} ${abilityBadge}</span><span class="card-ability">${card.ability}</span></span>
     </button>`;
   }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 3 moedas para adicioná-la à mão.</div>';
   $('#player-hand').querySelectorAll('.hand-card').forEach((button) => button.addEventListener('click', () => {
@@ -439,12 +443,26 @@ async function combat(attackerSide) {
   const attackers = attackerSide === 'player' ? state.player : state.enemy;
   const targets = attackerSide === 'player' ? state.enemy : state.player;
 
+  attackers.forEach((unit, lane) => {
+    if (!unit) return;
+    unit.roosterBuff = false;
+  });
+
+  attackers.forEach((unit, lane) => {
+    if (unit?.card.id !== 'rooster' || !unit.roosterTurnReady) return;
+    [-1, 1].forEach(offset => {
+      const ally = attackers[lane + offset];
+      if (ally) ally.roosterBuff = true;
+    });
+    unit.roosterTurnReady = false;
+  });
+
   for (let lane = 0; lane < 4; lane++) {
     const attacker = attackers[lane];
     if (!attacker) continue;
     const target = targetLane(attacker, lane, targets);
     if (target !== null) {
-      damage[target] += attacker.card.atk;
+      damage[target] += attacker.card.atk + (attacker.roosterBuff ? 1 : 0);
     } else {
       const laneNode = attackerSide === 'player'
         ? $('#enemy-board').querySelector(`[data-lane="${lane}"]`)
@@ -696,9 +714,10 @@ function renderDeckDialog() {
 
   $('#deck-grid').innerHTML = CARDS.map((card) => {
     const quantity = grouped[card.id] || 0;
+    const abilityBadge = card.abilityEmoji ? ` ${card.abilityEmoji}` : '';
     return `<article class="deck-card" style="--glow:${card.glow}">
       <span class="deck-card-art">${card.emoji}</span>
-      <b>${card.name}</b>
+      <b>${card.name}${abilityBadge}</b>
       <small>⚔ ${card.atk} · ♥ ${card.hp}</small>
       <span class="deck-quantity">×${quantity}</span>
     </article>`;
