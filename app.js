@@ -521,7 +521,7 @@ async function combat(attackerSide) {
   }
 
   const battlefield = $('.battlefield');
-  battlefield.classList.add('turn-active');
+  battlefield?.classList.add('turn-active');
 
   for (let lane = 0; lane < 4; lane++) {
     if (damage[lane] <= 0) continue;
@@ -567,7 +567,7 @@ async function combat(attackerSide) {
   });
 
   await new Promise(resolve => setTimeout(resolve, 760));
-  battlefield.classList.remove('turn-active');
+  battlefield?.classList.remove('turn-active');
 
   fallen.forEach(index => {
     if (attackerSide === 'player') {
@@ -723,33 +723,39 @@ async function endShift() {
   state.selected = null;
   render();
 
-  await combat('player');
-  if (checkWinner()) {
-    if (!state.transitioning) state.busy = false;
+  try {
+    await combat('player');
+    if (checkWinner()) {
+      if (!state.transitioning) state.busy = false;
+      render();
+      return;
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 260));
+    enemyTurn();
     render();
-    return;
+    await new Promise(resolve => setTimeout(resolve, 420));
+
+    await combat('enemy');
+
+    await new Promise(resolve => setTimeout(resolve, 260));
+    if (checkPostEnemyCombat()) return;
+
+    // Units stay in preparation through the Court's combat, so they cannot attack
+    // on the same turn they are played or deployed from the reserve.
+    advanceEnemyReserve();
+    render();
+
+    state.round++;
+    drawEnemyAfterRound();
+    maybeEnemyPurchase();
+  } catch (error) {
+    console.error('Falha ao encerrar o turno:', error);
+  } finally {
+    if (!state.transitioning && !state.finished) state.busy = false;
+    if (state.finished) state.busy = false;
+    render();
   }
-
-  await new Promise(resolve => setTimeout(resolve, 260));
-  enemyTurn();
-  render();
-  await new Promise(resolve => setTimeout(resolve, 420));
-
-  await combat('enemy');
-
-  await new Promise(resolve => setTimeout(resolve, 260));
-  if (checkPostEnemyCombat()) return;
-
-  // Units stay in preparation through the Court's combat, so they cannot attack
-  // on the same turn they are played or deployed from the reserve.
-  advanceEnemyReserve();
-  render();
-
-  state.round++;
-  drawEnemyAfterRound();
-  maybeEnemyPurchase();
-  state.busy = false;
-  render();
 }
 const biomeMap = $('#biome-map');
 if (biomeMap) {
