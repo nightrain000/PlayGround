@@ -21,6 +21,7 @@ function newGame() {
     round: 1, phase: 1, coins: 0, enemyCoins: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
     player: [makeUnit('rabbit'), null, makeUnit('squirrel'), null],
     enemy: [null, makeUnit('bird'), null, makeUnit('rabbit')],
+    enemyReserve: [null, null, null, null],
     hand: ['rabbit','bird','squirrel','rabbit','squirrel'],
     deck: shuffled(['rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit','bird','squirrel','rabbit']),
     enemyHand: ['squirrel','rabbit','bird','squirrel','rabbit'],
@@ -48,6 +49,13 @@ function renderBoard(board, opponent=false) {
   </button>`).join('');
   if (!opponent) container.querySelectorAll('.lane').forEach((lane) => lane.addEventListener('click', () => placeSelected(Number(lane.dataset.lane))));
 }
+function renderEnemyReserve() {
+  const container = $('#enemy-reserve-board');
+  if (!container) return;
+  container.innerHTML = `<span class="reserve-arrow" aria-hidden="true">↓</span>` + state.enemyReserve.map((unit,index) => `<button class="lane reserve-lane ${unit?'occupied':'empty'}" data-reserve-lane="${index}" disabled aria-label="Preparação do oponente ${index+1}${unit?`: ${unit.card.name}`:''}">
+    ${unit?renderUnit(unit,true):'<span class="slot-empty">✧</span>'}
+  </button>`).join('');
+}
 function renderHand() {
   $('#player-hand').innerHTML = state.hand.map((id, index) => {
     const card = byId[id];
@@ -55,7 +63,7 @@ function renderHand() {
       <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">↑</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
       <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
     </button>`;
-  }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 2 moedas para adicioná-la à mão.</div>';
+  }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 3 moedas para adicioná-la à mão.</div>';
   $('#player-hand').querySelectorAll('.hand-card').forEach((button) => button.addEventListener('click', () => {
     if (state.sacrificing) { state.selected = null; render(); return; }
     const index = Number(button.dataset.hand);
@@ -66,12 +74,13 @@ function renderHand() {
   $('#deck-count').textContent = state.deck.length;
 }
 function renderMarket() {
-  const disabled = state.coins < 2 || state.busy || state.finished;
-  $('#market-items').innerHTML = `<div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn" data-buy ${disabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 2 moedas">◉ 2</button></div>`;
+  const disabled = state.coins < 3 || state.busy || state.finished;
+  $('#market-items').innerHTML = `<div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn" data-buy ${disabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 3 moedas">◉ 3</button></div>`;
   $('#market-items').querySelector('[data-buy]').addEventListener('click', purchase);
 }
 function setupEncounter() {
   state.enemy = [null, null, null, null];
+  state.enemyReserve = [null, null, null, null];
   if (state.phase % 10 === 0) {
     state.enemy[1] = makeBoss();
   } else {
@@ -86,7 +95,7 @@ function setupEncounter() {
 }
 
 function render() {
-  renderBoard(state.enemy, true); renderBoard(state.player, false); renderHand(); renderMarket();
+  renderBoard(state.enemy, true); renderEnemyReserve(); renderBoard(state.player, false); renderHand(); renderMarket();
   $('#coin-count').textContent = state.coins;
   const biomeIndex = Math.floor((state.phase - 1) / 10);
   const biome = BIOMES[Math.min(biomeIndex, BIOMES.length - 1)].toLocaleUpperCase('pt-BR');
@@ -147,10 +156,10 @@ function placeSelected(lane) {
   render();
 }
 function purchase() {
-  if (state.coins < 2 || state.busy || state.finished) return;
+  if (state.coins < 3 || state.busy || state.finished) return;
   const purchasedId = state.market;
   const purchased = byId[purchasedId];
-  state.coins -= 2;
+  state.coins -= 3;
   state.hand.push(purchasedId);
   state.market = shuffled(CARDS.map((card) => card.id))[0];
   state.history.push(`You bought a mystery card: ${purchased.name} joined your hand.`);
@@ -169,10 +178,10 @@ function targetLane(attacker, lane, otherBoard) {
   return null;
 }
 function chooseEnemyPlay() {
-  const open = state.enemy.map((unit,index)=>unit?null:index).filter(index=>index!==null);
+  const open = state.enemyReserve.map((unit,index)=>unit?null:index).filter(index=>index!==null);
   if (!open.length || !state.enemyHand.length) return null;
   const cardOrder = state.enemyHand.map((id,index)=>({id,index,card:byId[id]})).sort((a,b)=> (b.card.atk*1.2+b.card.hp*.4)-(a.card.atk*1.2+a.card.hp*.4));
-  let pick = cardOrder[0];
+  const pick = cardOrder[0];
   const desired = open.map(index=>({index, score:(state.player[index]?4:0)+(state.player[index]?.card.atk||0)*.4+Math.random()})).sort((a,b)=>b.score-a.score)[0].index;
   return {handIndex:pick.index,lane:desired};
 }
@@ -203,7 +212,27 @@ function bossTurn() {
   }
 }
 
+function advanceEnemyReserve() {
+  for (let lane = 0; lane < 4; lane++) {
+    const reserveUnit = state.enemyReserve[lane];
+    if (!reserveUnit) continue;
+
+    if (!state.enemy[lane]) {
+      state.enemy[lane] = reserveUnit;
+      state.enemyReserve[lane] = null;
+      continue;
+    }
+
+    const openLane = state.enemy.findIndex((unit, index) => !unit && index !== lane);
+    if (openLane >= 0) {
+      state.enemy[openLane] = reserveUnit;
+      state.enemyReserve[lane] = null;
+    }
+  }
+}
+
 function enemyTurn() {
+  advanceEnemyReserve();
   if (state.phase % 10 === 0) {
     bossTurn();
     return;
@@ -211,7 +240,7 @@ function enemyTurn() {
   const choice = chooseEnemyPlay();
   if (!choice) return;
   const [id] = state.enemyHand.splice(choice.handIndex,1);
-  state.enemy[choice.lane] = makeUnit(id);
+  state.enemyReserve[choice.lane] = makeUnit(id);
 }
 async function combat(attackerSide) {
   const damage = Array(4).fill(0);
@@ -317,6 +346,7 @@ function advanceEncounter() {
   state.transitioning = false;
   state.busy = false;
   state.player = [null, null, null, null];
+  state.enemyReserve = [null, null, null, null];
   setupEncounter();
   say(state.phase % 10 === 0
     ? 'Um chefe entrou no campo. Derrote-o para avançar ao próximo bioma.'
@@ -345,6 +375,26 @@ function checkPlayerTurnEnd() {
   return true;
 }
 
+function checkPostEnemyCombat() {
+  const playerAlive = countBeasts(state.player) > 0;
+  const enemyAlive = countBeasts(state.enemy) > 0;
+
+  if (playerAlive && enemyAlive) return false;
+
+  state.selected = null;
+  state.finished = true;
+  state.busy = false;
+  if (!playerAlive && !enemyAlive) {
+    showMatchResult('draw');
+  } else if (!playerAlive) {
+    showMatchResult('loss');
+  } else {
+    showMatchResult('win');
+  }
+  render();
+  return true;
+}
+
 function showMatchResult(result) {
   const dialog = $('#result-dialog');
   const seal = $('#result-seal');
@@ -367,8 +417,8 @@ function showMatchResult(result) {
   if (!dialog.open) dialog.showModal();
 }
 function maybeEnemyPurchase() {
-  if (state.enemyCoins>=2 && Math.random()<.45) {
-    state.enemyCoins-=2;
+  if (state.enemyCoins>=3 && Math.random()<.45) {
+    state.enemyCoins-=3;
     const id=shuffled(CARDS.map(card=>card.id))[0]; state.enemyDeck.push(id);
     state.history.push(`The Hollow Court added a ${byId[id].name} to its deck.`);
   }
@@ -395,6 +445,7 @@ async function endShift() {
   await combat('enemy');
 
   await new Promise(resolve => setTimeout(resolve, 260));
+  if (checkPostEnemyCombat()) return;
   state.round++;
   drawEnemyAfterRound();
   maybeEnemyPurchase();
