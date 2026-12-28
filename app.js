@@ -439,14 +439,14 @@ function showMatchResult(result) {
 
   dialog.className = `result-dialog result-${result}`;
   if (result === 'win') {
-    seal.textContent = '✦'; kicker.textContent = 'CAMPANHA CONCLUÍDA';
-    title.textContent = 'Você venceu'; copy.textContent = 'Você derrotou o chefe final e concluiu as 90 fases da campanha. Todos os biomas foram atravessados.';
+    seal.textContent = '✦'; kicker.textContent = '10 PONTOS';
+    title.textContent = 'Você venceu'; copy.textContent = 'Você alcançou 10 pontos antes da Corte Oca. A partida terminou pela pontuação.';
   } else if (result === 'loss') {
     seal.textContent = '☾'; kicker.textContent = 'O CREPÚSCULO FECHA';
-    title.textContent = 'A Corte venceu'; copy.textContent = 'Seu clã ficou sem animais no campo. A noite pertence à Corte Oca.';
+    title.textContent = 'A Corte venceu'; copy.textContent = 'A Corte Oca alcançou 10 pontos. A partida terminou pela pontuação.';
   } else {
     seal.textContent = '◌'; kicker.textContent = 'QUEDA COMPARTILHADA';
-    title.textContent = 'Empate'; copy.textContent = 'Os dois clãs caíram ao mesmo tempo. A floresta não escolhe vencedor.';
+    title.textContent = 'Empate'; copy.textContent = 'Os dois lados alcançaram 10 pontos simultaneamente.';
   }
 
   if (!dialog.open) dialog.showModal();
