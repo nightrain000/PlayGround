@@ -19,6 +19,7 @@ const SCORE_TO_WIN = 1; // Temporário para depuração.
 const PHASES_PER_BIOME = 20;
 const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * 9;
 const BRIARN_CARD_IDS = ['duck', 'goose', 'dove', 'rooster'];
+const BRIARN_PHASE_OFFSETS = [3, 12];
 const ENEMY_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
 const BIOMES = [
   'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
@@ -58,9 +59,16 @@ function makeRouteMap() {
 
   return {
     points,
-    branches: [],
-    branchFor() {
-      return null;
+    branches: BRIARN_PHASE_OFFSETS.map((offset) => ({
+      offset,
+      fightPhaseOffset: offset - 1,
+      shopPhaseOffset: offset
+    })),
+    branchFor(absolutePhase) {
+      const offset = ((absolutePhase - 1) % PHASES_PER_BIOME) + 1;
+      return BRIARN_PHASE_OFFSETS.includes(offset)
+        ? { offset, fightPhaseOffset: offset - 1, shopPhaseOffset: offset }
+        : null;
     }
   };
 }
@@ -80,8 +88,9 @@ function renderBiomeMap() {
   const biome = biomeForPhase(state.pendingPhase);
   if (title) title.textContent = `${biome} · fases ${start}–${start + PHASES_PER_BIOME - 1}`;
   if (copy) {
-    copy.textContent = state.nextShopPhase === state.pendingPhase
-      ? `Briarn substitui a fase ${state.pendingPhase}. Complete a fase anterior para visitar a loja.`
+    const pendingOffset = ((state.pendingPhase - 1) % PHASES_PER_BIOME) + 1;
+    copy.textContent = BRIARN_PHASE_OFFSETS.includes(pendingOffset)
+      ? `Bifurcação na fase ${state.pendingPhase}: escolha combate ou visite Briarn. Conclua a fase anterior para desbloquear ambas.`
       : `Clique na fase ${state.pendingPhase} para entrar nela${state.pendingPhase % PHASES_PER_BIOME === 0 ? ' · confronto do cavalo-chefe' : ''}.`;
   }
 
@@ -104,19 +113,28 @@ function renderBiomeMap() {
     const isBoss = index === PHASES_PER_BIOME - 1;
     const absolutePhase = start + index;
     const isCompleted = state.completedPhases.includes(absolutePhase);
-    const isShop = absolutePhase === state.nextShopPhase;
-    const isAvailable = isShop
-      ? state.pendingPhase === state.nextShopPhase && state.completedPhases.includes(state.nextShopPhase - 1)
-      : absolutePhase === state.pendingPhase;
-    const isCleared = isCompleted || absolutePhase < state.pendingPhase;
+    const isShop = BRIARN_PHASE_OFFSETS.includes(index + 1);
+    const shopVisited = state.shopVisitedPhases.includes(absolutePhase);
+    const shopUnlocked = isShop
+      && state.completedPhases.includes(absolutePhase - 1)
+      && !shopVisited
+      && (state.nextShopPhase === absolutePhase || absolutePhase === state.pendingPhase);
+    const combatAvailable = absolutePhase === state.pendingPhase && (!isShop || shopUnlocked);
+    const isAvailable = isShop ? shopUnlocked : combatAvailable;
+    const isCleared = isCompleted || absolutePhase < state.pendingPhase || shopVisited;
 
     if (isShop) {
-      const shopUnlocked = isAvailable && state.completedPhases.includes(absolutePhase - 1);
-      return `<button type="button" class="map-dot shop-dot ${shopUnlocked ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" ${shopUnlocked ? 'data-open-animal-shop aria-label="Visitar a loja de animais de Briarn"' : 'disabled aria-label="Loja de Briarn bloqueada até concluir a fase anterior"'}>♞</button>`;
+      const fightLabel = combatAvailable
+        ? `<button type="button" class="route-choice fight-choice" data-map-start aria-label="Entrar no combate da fase ${absolutePhase}">⚔<small>Combate</small></button>`
+        : '';
+      const shopLabel = shopUnlocked
+        ? `<button type="button" class="route-choice shop-choice" data-open-animal-shop aria-label="Visitar a loja de Briarn da fase ${absolutePhase}">♞<small>Briarn</small></button>`
+        : '';
+      return `<div class="map-dot branch-dot ${shopUnlocked ? 'available' : shopVisited ? 'visited' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" aria-label="Bifurcação de Briarn da fase ${absolutePhase}"><span class="branch-seal">${shopVisited ? '✓' : '♞'}</span>${fightLabel}${shopLabel}</div>`;
     }
 
     const label = isBoss ? '🐴' : '⚔';
-    return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${isAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" ${isAvailable ? 'data-map-start aria-label="Entrar na fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
+    return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${combatAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" ${combatAvailable ? 'data-map-start aria-label="Entrar na fase ' + absolutePhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
   }).join('');
   void pendingIndex;
   map.innerHTML = `<div class="map-canvas"><svg class="map-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" aria-label="Trilha vertical com vinte fases">${paths.join('')}</svg>${dots}</div>`;
@@ -139,7 +157,7 @@ function showBiomeMap() {
 function newGame() {
   state = {
     round: 1, phase: 1, playerPlaysThisTurn: 0, coins: 0, silverCoins: 0, lifeCoins: 0, enemyCoins: 0, enemySilverCoins: 0, enemyLifeCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
-    completedPhases: [], pendingPhase: null, nextShopPhase: 3, shopVisitedPhases: [], randomShopsEnabled: false, routeMap: makeRouteMap(), routeIndex: 0,
+    completedPhases: [], pendingPhase: null, nextShopPhase: 3, briarnPhases: new Set(), shopVisitedPhases: [], randomShopsEnabled: true, routeMap: makeRouteMap(), routeIndex: 0,
     player: [null, null, null, null],
     enemy: [null, null, null, null],
     enemyReserve: [null, null, null, null],
@@ -260,37 +278,50 @@ function buyAnimal(cardId, offerIndex) {
   renderAnimalShop();
 }
 function visitNextShop() {
-  if (!state.nextShopPhase || !state.completedPhases.includes(state.nextShopPhase - 1)) return false;
-  if (!state.shopVisitedPhases.includes(state.nextShopPhase)) {
-    state.shopVisitedPhases.push(state.nextShopPhase);
-  }
-  if (state.nextShopPhase === 3) state.randomShopsEnabled = true;
+  const shopPhase = state.nextShopPhase;
+  if (!shopPhase
+    || !BRIARN_PHASE_OFFSETS.includes(((shopPhase - 1) % PHASES_PER_BIOME) + 1)
+    || !state.completedPhases.includes(shopPhase - 1)
+    || state.shopVisitedPhases.includes(shopPhase)) return false;
 
-  state.phase = state.nextShopPhase;
-  if (!state.completedPhases.includes(state.phase)) {
-    state.completedPhases.push(state.phase);
+  if (!state.shopVisitedPhases.includes(shopPhase)) {
+    state.shopVisitedPhases.push(shopPhase);
   }
-  state.pendingPhase = state.phase + 1;
-  state.nextShopPhase = state.randomShopsEnabled ? chooseRandomShopPhase() : null;
+  state.briarnPhases.add(shopPhase);
+
+  $('#animal-shop-dialog')?.close();
+
+  state.pendingPhase = shopPhase + 1;
   state.transitioning = true;
   state.busy = true;
-  state.selected = null;
-  state.sacrificing = false;
-  $('#animal-shop-dialog')?.close();
+
+  const start = Math.floor((shopPhase - 1) / PHASES_PER_BIOME) * PHASES_PER_BIOME + 1;
+  const fixed = briarnPhasesForBiome(start);
+  state.nextShopPhase = fixed.find(phase =>
+    phase > shopPhase
+    && state.completedPhases.includes(phase - 1)
+    && !state.shopVisitedPhases.includes(phase)
+  ) || null;
+
+  state.routeMap = makeRouteMap();
+  state.routeIndex = shopPhase % PHASES_PER_BIOME;
   render();
   showBiomeMap();
   return true;
 }
+function briarnPhasesForBiome(biomeStart = 1) {
+  return BRIARN_PHASE_OFFSETS.map(offset => biomeStart + offset - 1)
+    .filter(phase => phase <= CAMPAIGN_END_PHASE);
+}
+
 function chooseRandomShopPhase() {
   const start = Math.floor((state.phase - 1) / PHASES_PER_BIOME) * PHASES_PER_BIOME + 1;
-  const candidates = [];
-  for (let phase = start; phase < start + PHASES_PER_BIOME; phase++) {
-    if (phase > state.phase && phase !== 3 && phase % PHASES_PER_BIOME !== 0
-      && !state.completedPhases.includes(phase)
-      && !state.shopVisitedPhases.includes(phase)) candidates.push(phase);
-  }
-  if (!candidates.length) return null;
-  return Math.random() < 0.35 ? candidates[Math.floor(Math.random() * candidates.length)] : null;
+  const fixed = briarnPhasesForBiome(start);
+  return fixed.find(phase =>
+    phase > state.phase
+    && !state.completedPhases.includes(phase)
+    && !state.shopVisitedPhases.includes(phase)
+  ) || null;
 }
 function setupEncounter() {
   state.enemy = [null, null, null, null];
@@ -815,8 +846,17 @@ function advanceEncounter() {
   }
 
   state.pendingPhase = state.phase + 1;
-  if (state.randomShopsEnabled && state.nextShopPhase === null && state.pendingPhase > 3) {
-    state.nextShopPhase = chooseRandomShopPhase();
+  if (state.randomShopsEnabled) {
+    const start = Math.floor((state.phase - 1) / PHASES_PER_BIOME) * PHASES_PER_BIOME + 1;
+    const fixed = briarnPhasesForBiome(start);
+    state.nextShopPhase = fixed.find(phase =>
+      phase > state.phase
+      && state.completedPhases.includes(phase - 1)
+      && !state.shopVisitedPhases.includes(phase)
+    ) || fixed.find(phase =>
+      phase === state.pendingPhase
+      && !state.shopVisitedPhases.includes(phase)
+    ) || null;
   }
   if (state.phase % PHASES_PER_BIOME === 0) {
     state.routeMap = makeRouteMap();
@@ -960,7 +1000,12 @@ if (biomeMap) {
     const shopTarget = event.target.closest('[data-open-animal-shop]');
     if (shopTarget) {
       event.preventDefault();
-      if (!state.nextShopPhase || !state.completedPhases.includes(state.nextShopPhase - 1)) return;
+      const shopPhase = state.pendingPhase;
+        if (!shopPhase
+        || !BRIARN_PHASE_OFFSETS.includes(((shopPhase - 1) % PHASES_PER_BIOME) + 1)
+        || !state.completedPhases.includes(shopPhase - 1)
+        || state.shopVisitedPhases.includes(shopPhase)) return;
+      state.nextShopPhase = shopPhase;
       renderAnimalShop();
       $('#animal-shop-dialog')?.showModal();
       return;
