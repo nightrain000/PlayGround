@@ -79,9 +79,10 @@ function renderBiomeMap() {
   for (let index = 0; index < 9; index++) {
     const from = state.routeMap.points[index];
     const to = state.routeMap.points[index + 1];
-    const active = state.completedPhases.includes(start + index);
+    const segmentCompleted = state.completedPhases.includes(start + index)
+      && state.completedPhases.includes(start + index + 1);
     const d = `M ${from.x} ${from.y} L ${to.x} ${to.y}`;
-    paths.push(`<path class="map-path ${active ? 'completed' : ''}" d="${d}" aria-hidden="true" />`);
+    paths.push(`<path class="map-path ${segmentCompleted ? 'completed' : ''}" d="${d}" aria-hidden="true" />`);
   }
   const dots = state.routeMap.points.map((point, index) => {
     const isBoss = index === 9;
@@ -93,7 +94,7 @@ function renderBiomeMap() {
     return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${isAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" ${isAvailable ? 'data-map-start aria-label="Entrar na fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
   }).join('');
   void pendingIndex;
-  map.innerHTML = `<svg class="map-lines" viewBox="0 0 1000 1000" role="img" aria-label="Trilha vertical com dez fases">${paths.join('')}</svg>${dots}`;
+  map.innerHTML = `<div class="map-canvas"><svg class="map-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" aria-label="Trilha vertical com dez fases">${paths.join('')}</svg>${dots}</div>`;
   return true;
 }
 function showBiomeMap() {
@@ -174,7 +175,7 @@ function renderHand() {
       <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">↑</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
       <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
     </button>`;
-  }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 1 moeda de vida para adicioná-la à mão.</div>';
+  }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 2 moedas da alma para adicioná-la à mão.</div>';
   hand.querySelectorAll('.hand-card').forEach((button) => button.addEventListener('click', () => {
     if (state.sacrificing) { state.selected = null; render(); return; }
     const index = Number(button.dataset.hand);
@@ -189,11 +190,11 @@ function renderHand() {
 function renderMarket() {
   const market = $('#market-items');
   if (!market) return;
-  const buyDisabled = state.lifeCoins < 1 || state.busy || state.finished;
-  const exchangeDisabled = state.coins < 3 || state.busy || state.finished;
+  const buyDisabled = state.lifeCoins < 2 || state.busy || state.finished;
+  const exchangeDisabled = state.coins < 2 || state.busy || state.finished;
   market.innerHTML = `
-    <div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn life-buy" data-buy ${buyDisabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 1 moeda de vida"><b class="life-coin">●</b> 1</button></div>
-    <button class="exchange-btn" data-exchange ${exchangeDisabled?'disabled':''} aria-label="Trocar 3 moedas douradas por 1 moeda de vida"><b class="gold-coin">●●●</b><span>→</span><b class="life-coin">●</b></button>`;
+    <div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn life-buy" data-buy ${buyDisabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 2 moedas da alma"><b class="life-coin">●</b> 2</button></div>
+    <button class="exchange-btn" data-exchange ${exchangeDisabled?'disabled':''} aria-label="Trocar 2 moedas douradas por 1 moeda da alma"><b class="gold-coin">●●</b><span>→</span><b class="life-coin">●</b></button>`;
   market.querySelector('[data-buy]')?.addEventListener('click', purchase);
   market.querySelector('[data-exchange]')?.addEventListener('click', exchangeLifeCoin);
 }
@@ -416,7 +417,7 @@ function placeSelected(lane) {
     state.player[lane] = null;
     state.lifeCoins++;
     state.sacrificing = false;
-    state.history.push('Você sacrificou uma criatura e ganhou 1 moeda de vida.');
+    state.history.push('Você sacrificou uma criatura e ganhou 1 moeda da alma.');
     render();
     return;
   }
@@ -429,17 +430,17 @@ function placeSelected(lane) {
   render();
 }
 function exchangeLifeCoin() {
-  if (state.coins < 3 || state.busy || state.finished) return;
-  state.coins -= 3;
+  if (state.coins < 2 || state.busy || state.finished) return;
+  state.coins -= 2;
   state.lifeCoins++;
-  state.history.push('Você trocou 3 moedas douradas por 1 moeda de vida.');
+  state.history.push('Você trocou 2 moedas douradas por 1 moeda da alma.');
   render();
 }
 function purchase() {
-  if (state.lifeCoins < 1 || state.busy || state.finished) return;
+  if (state.lifeCoins < 2 || state.busy || state.finished) return;
   const purchasedId = PLAYER_CARD_IDS.includes(state.market) ? state.market : shuffled(PLAYER_CARD_IDS)[0];
   const purchased = byId[purchasedId];
-  state.lifeCoins--;
+  state.lifeCoins -= 2;
   state.hand.push(purchasedId);
   state.market = shuffled(PLAYER_CARD_IDS)[0];
   state.history.push(`Você comprou uma carta misteriosa: ${purchased.name} entrou na sua mão.`);

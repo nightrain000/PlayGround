@@ -60,15 +60,16 @@ button{font:inherit;color:inherit}button:focus-visible,[tabindex]:focus-visible{
 }
 
 /* The biome chart opens like an old forest parchment. */
-.map-dialog{width:min(560px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 28px);padding:0;border:0;background:transparent;color:#382d1d;overflow:visible}
+.map-dialog{width:min(560px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 28px);padding:0;border:0;background:transparent;color:#382d1d;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
 .map-dialog::backdrop{background:#090c09d9;backdrop-filter:blur(5px)}
-.map-scroll{position:relative;width:100%;min-height:calc(100vh - 28px);padding:34px 38px 28px;box-sizing:border-box;border:1px solid #8e6e3e;border-radius:8px;background:radial-gradient(ellipse at 50% 46%,#f8edcf 0,#e8d6ad 68%,#d1b783 100%);box-shadow:inset 0 0 0 7px #c5a36d66,inset 0 0 45px #8965323b,0 30px 90px #000b;transform-origin:top center}
+.map-scroll{position:relative;width:100%;min-height:0;padding:34px 38px 28px;box-sizing:border-box;border:1px solid #8e6e3e;border-radius:8px;background:radial-gradient(ellipse at 50% 46%,#f8edcf 0,#e8d6ad 68%,#d1b783 100%);box-shadow:inset 0 0 0 7px #c5a36d66,inset 0 0 45px #8965323b,0 30px 90px #000b;transform-origin:top center}
 .map-scroll:before,.map-scroll:after{content:'✦';position:absolute;color:#987546;font-size:17px;opacity:.72}
 .map-scroll:before{top:16px;left:19px}.map-scroll:after{right:19px;bottom:15px}
 .map-scroll .tiny-label{color:#765d36}
 .map-scroll h2{margin:5px 0 2px;font:600 34px/.95 var(--serif);color:#392d1e}
 .map-route-copy{margin:7px 0 0;color:#6b5636;font:italic 16px var(--serif);text-align:center}
-.biome-map{position:relative;width:100%;height:clamp(460px,calc(100vh - 185px),700px);min-height:460px;margin:10px auto 0;overflow:hidden}
+.biome-map{position:relative;width:100%;height:clamp(300px,calc(100vh - 360px),520px);min-height:300px;margin:10px auto 0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#98774666 transparent;scrollbar-width:thin}
+.map-canvas{position:relative;width:100%;height:760px}
 .map-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .map-path{fill:none;stroke:#9b8052;stroke-width:8;stroke-linecap:round;opacity:.58;transition:stroke .2s,opacity .2s,stroke-width .2s}
 .map-path.completed{stroke:#58704e;opacity:.88}
@@ -82,5 +83,5 @@ button{font:inherit;color:inherit}button:focus-visible,[tabindex]:focus-visible{
 .phase-victory{position:fixed;z-index:1000;left:50%;top:50%;width:min(420px,calc(100vw - 32px));padding:38px 28px 32px;transform:translate(-50%,calc(-50% + 20px)) scale(.88);border:1px solid #d4ad65;border-radius:12px;background:radial-gradient(circle at 50% 20%,#334039,#171a17 72%);box-shadow:0 24px 80px #000c;opacity:0;pointer-events:none;text-align:center;transition:.35s ease}.phase-victory.visible{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}.phase-victory-seal{display:grid;width:64px;height:64px;margin:0 auto 14px;place-items:center;border:1px solid #d4ad65;border-radius:50%;color:#d4ad65;font-size:30px;box-shadow:0 0 30px #d4ad6538}.phase-victory b{display:block;font:700 30px var(--serif);letter-spacing:.08em;color:#f3ebd5}.phase-victory small{display:block;margin-top:8px;color:#b9b8a8}.phase-victory small strong{color:#d4ad65}.phase-victory em{display:inline-block;margin-top:18px;padding:8px 12px;border:1px solid #dce1df55;border-radius:20px;color:#dce3e1;font-style:normal;font-size:12px}.gold-coin{color:#d7af55!important;text-shadow:0 0 5px #d7af5599,0 1px 0 #fff1b8;font-style:normal;-webkit-text-stroke:.5px #8d6725}.map-dot.completed-phase{border-color:#53694b;background:#91a17a;box-shadow:0 0 0 4px #53694b22;color:#f8f0d9;text-decoration:line-through}.map-dialog:not(.map-ready) .map-scroll .map-dot.available{pointer-events:none}.map-dialog.map-opening .map-scroll{animation:parchmentUnfurl .85s cubic-bezier(.2,.8,.25,1) both}
 @keyframes mapBeacon{50%{box-shadow:0 0 0 9px #c08d3b18,0 2px 8px #61492266}}
 .map-dialog[open] .map-scroll{animation:parchmentUnfurl .85s cubic-bezier(.2,.8,.25,1) both}
-@media(max-width:600px){.map-dialog{width:calc(100vw - 16px)}.map-scroll{min-height:calc(100vh - 16px);padding:26px 13px 22px}.map-scroll h2{font-size:28px}.biome-map{height:clamp(420px,calc(100vh - 155px),580px);min-height:420px;margin-top:8px}.map-dot{width:24px;height:24px;font-size:13px}.map-dot.boss-dot{width:32px;height:32px;font-size:17px}.map-route-copy{font-size:14px}}
+@media(max-width:600px){.map-dialog{width:calc(100vw - 16px)}.map-scroll{min-height:calc(100vh - 16px);padding:26px 13px 22px}.map-scroll h2{font-size:28px}.biome-map{height:clamp(260px,calc(100vh - 330px),420px);min-height:260px;margin-top:8px}.map-dot{width:24px;height:24px;font-size:13px}.map-dot.boss-dot{width:32px;height:32px;font-size:17px}.map-route-copy{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.map-dialog[open] .map-scroll,.map-dot.available{animation:none}}
