@@ -72,11 +72,12 @@ function renderBiomeMap() {
   const map = $('#biome-map');
   const title = $('#map-title');
   const copy = $('#map-route-copy');
+  if (!map || !state.pendingPhase) return false;
   const start = Math.floor((state.pendingPhase - 1) / 10) * 10 + 1;
   const pendingIndex = (state.pendingPhase - start);
   const biome = biomeForPhase(state.pendingPhase);
-  title.textContent = `${biome} · fases ${start}–${start + 9}`;
-  copy.textContent = `Clique na fase ${state.pendingPhase} para entrar nela${state.pendingPhase % 10 === 0 ? ' · confronto do cavalo-chefe' : ''}.`;
+  if (title) title.textContent = `${biome} · fases ${start}–${start + 9}`;
+  if (copy) copy.textContent = `Clique na fase ${state.pendingPhase} para entrar nela${state.pendingPhase % 10 === 0 ? ' · confronto do cavalo-chefe' : ''}.`;
 
   const paths = [];
   for (let index = 0; index < 9; index++) {
@@ -97,10 +98,12 @@ function renderBiomeMap() {
   }).join('');
   void pendingIndex;
   map.innerHTML = `<svg class="map-lines" viewBox="0 0 1000 240" role="img" aria-label="Trilha com dez fases">${paths.join('')}</svg>${dots}`;
+  return true;
 }
 function showBiomeMap() {
-  renderBiomeMap();
+  const rendered = renderBiomeMap();
   const dialog = $('#map-dialog');
+  if (!dialog || !rendered) return;
   if (!dialog.open) {
     dialog.classList.remove('map-ready');
     dialog.showModal();
@@ -144,6 +147,7 @@ function renderUnit(unit, opponent=false, activeBoard=false) {
 }
 function renderBoard(board, opponent=false) {
   const container = opponent ? $('#enemy-board') : $('#player-board');
+  if (!container) return;
   container.innerHTML = board.map((unit,index) => `<button class="lane ${unit?'occupied':'empty'} ${!opponent && state.selected && !unit && !state.busy && !state.finished?'open-target':''} ${!opponent && state.sacrificing && unit?'sacrificable':''}" data-lane="${index}" ${opponent?'disabled':''} aria-label="${opponent?'Opponent':'Your'} lane ${index+1}${unit?`: ${unit.card.name}, ${unit.hp} life`:': empty'}">
     <span class="lane-number">0${index+1}</span>${unit?renderUnit(unit,opponent,true):'<span class="slot-empty">✧</span>'}
   </button>`).join('');
@@ -157,26 +161,32 @@ function renderEnemyReserve() {
   </button>`).join('');
 }
 function renderHand() {
-  $('#player-hand').innerHTML = state.hand.map((id, index) => {
+  const hand = $('#player-hand');
+  if (!hand) return;
+  hand.innerHTML = state.hand.map((id, index) => {
     const card = byId[id];
     return `<button class="hand-card ${state.selected===index?'selected':''} ${state.busy||state.finished?'unavailable':''}" data-hand="${index}" style="--glow:${card.glow}" aria-label="${card.name}, ${card.atk} attack, ${card.hp} life, ${card.ability}${state.selected===index?', selected':''}" ${state.busy||state.finished?'disabled':''}>
       <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">↑</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
       <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
     </button>`;
   }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 3 moedas para adicioná-la à mão.</div>';
-  $('#player-hand').querySelectorAll('.hand-card').forEach((button) => button.addEventListener('click', () => {
+  hand.querySelectorAll('.hand-card').forEach((button) => button.addEventListener('click', () => {
     if (state.sacrificing) { state.selected = null; render(); return; }
     const index = Number(button.dataset.hand);
     state.selected = state.selected === index ? null : index;
     render();
   }));
-  $('#hand-count').textContent = `(${state.hand.length})`;
-  $('#deck-count').textContent = state.deck.length;
+  const handCount = $('#hand-count');
+  const deckCount = $('#deck-count');
+  if (handCount) handCount.textContent = `(${state.hand.length})`;
+  if (deckCount) deckCount.textContent = state.deck.length;
 }
 function renderMarket() {
+  const market = $('#market-items');
+  if (!market) return;
   const disabled = state.coins < 3 || state.busy || state.finished;
-  $('#market-items').innerHTML = `<div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn" data-buy ${disabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 3 moedas"><b class="gold-coin">●</b> 3</button></div>`;
-  $('#market-items').querySelector('[data-buy]').addEventListener('click', purchase);
+  market.innerHTML = `<div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn" data-buy ${disabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 3 moedas"><b class="gold-coin">●</b> 3</button></div>`;
+  market.querySelector('[data-buy]')?.addEventListener('click', purchase);
 }
 function setupEncounter() {
   state.enemy = [null, null, null, null];
@@ -207,31 +217,40 @@ function setupEncounter() {
 
 function render() {
   renderBoard(state.enemy, true); renderEnemyReserve(); renderBoard(state.player, false); renderHand(); renderMarket();
-  $('#coin-count').textContent = state.coins;
-  $('#silver-count').textContent = state.silverCoins;
-  $('#score-count').textContent = state.score;
-  $('#enemy-score-count').textContent = state.enemyScore;
+  if ($('#coin-count')) $('#coin-count').textContent = state.coins;
+  if ($('#silver-count')) $('#silver-count').textContent = state.silverCoins;
+  if ($('#score-count')) $('#score-count').textContent = state.score;
+  if ($('#enemy-score-count')) $('#enemy-score-count').textContent = state.enemyScore;
   $('#score-count')?.closest('.score-purse')?.classList.toggle('score-ready', state.score >= 10);
   $('#enemy-score-count')?.closest('.score-purse')?.classList.toggle('score-ready', state.enemyScore >= 10);
   const biomeIndex = Math.floor((state.phase - 1) / 10);
   const biome = BIOMES[Math.min(biomeIndex, BIOMES.length - 1)].toLocaleUpperCase('pt-BR');
-  $('#biome-label').textContent = biome;
-  $('#biome-title').textContent = BIOMES[Math.min(biomeIndex, BIOMES.length - 1)];
-  $('#phase-kicker').textContent = `FASE ${String(state.phase).padStart(2,'0')}`;
-  $('#phase-wave-label').textContent = state.phase % 10 === 0
+  const setText = (selector, value) => { const node = $(selector); if (node) node.textContent = value; };
+  setText('#biome-label', biome);
+  setText('#biome-title', BIOMES[Math.min(biomeIndex, BIOMES.length - 1)]);
+  setText('#phase-kicker', `FASE ${String(state.phase).padStart(2,'0')}`);
+  setText('#phase-wave-label', state.phase % 10 === 0
     ? `FASE ${String(state.phase).padStart(2,'0')} · CHEFE`
-    : `FASE ${String(state.phase).padStart(2,'0')}`;
-  $('#wave-kicker').textContent = state.phase % 10 === 0
+    : `FASE ${String(state.phase).padStart(2,'0')}`);
+  setText('#wave-kicker', state.phase % 10 === 0
     ? 'CHEFE · 1 CARTA CONTRA SEU DECK'
-    : 'UMA FASE · UM ENCONTRO';
-  $('#enemy-count').textContent = `${countBeasts(state.enemy)} BEAST${countBeasts(state.enemy)===1?'':'S'}`;
-  $('#player-count').textContent = `${countBeasts(state.player)} BEAST${countBeasts(state.player)===1?'':'S'}`;
-  $('#end-turn').disabled = state.busy || state.finished;
-  $('#end-turn').innerHTML = state.finished ? 'The tale is told' : state.busy ? 'The beasts are stirring…' : 'Encerrar turno <span>→</span>';
-  $('#sacrifice-button').disabled = state.busy || state.finished;
-  $('#sacrifice-button').classList.toggle('active', state.sacrificing);
-  $('#sacrifice-button').innerHTML = state.sacrificing ? 'Cancelar <span>×</span>' : 'Sacrificar <span>☠</span>';
-  $('#turn-hint').innerHTML = state.sacrificing
+    : 'UMA FASE · UM ENCONTRO');
+  setText('#enemy-count', `${countBeasts(state.enemy)} BEAST${countBeasts(state.enemy)===1?'':'S'}`);
+  setText('#player-count', `${countBeasts(state.player)} BEAST${countBeasts(state.player)===1?'':'S'}`);
+  const endTurn = $('#end-turn');
+  if (endTurn) {
+    endTurn.disabled = state.busy || state.finished;
+    endTurn.innerHTML = state.finished ? 'The tale is told' : state.busy ? 'The beasts are stirring…' : 'Encerrar turno <span>→</span>';
+  }
+  const sacrifice = $('#sacrifice-button');
+  if (sacrifice) {
+    sacrifice.disabled = state.busy || state.finished;
+    sacrifice.classList.toggle('active', state.sacrificing);
+    sacrifice.innerHTML = state.sacrificing ? 'Cancelar <span>×</span>' : 'Sacrificar <span>☠</span>';
+  }
+  const turnHint = $('#turn-hint');
+  if (!turnHint) return;
+  turnHint.innerHTML = state.sacrificing
     ? '<span class="hint-dot"></span> Clique em uma criatura sua para sacrificá-la'
     : '<span class="hint-dot"></span> Escolha uma carta e depois uma posição vazia';
 }
@@ -661,6 +680,7 @@ function checkPostEnemyCombat() {
 
 function showMatchResult(result) {
   const dialog = $('#result-dialog');
+  if (!dialog) return;
   const seal = $('#result-seal');
   const kicker = $('#result-kicker');
   const title = $('#result-title');
@@ -668,14 +688,20 @@ function showMatchResult(result) {
 
   dialog.className = `result-dialog result-${result}`;
   if (result === 'win') {
-    seal.textContent = '✦'; kicker.textContent = 'CAMPANHA CONCLUÍDA';
-    title.textContent = 'Você venceu'; copy.textContent = 'Você venceu a fase 90 e concluiu toda a campanha. Todos os biomas foram atravessados.';
+    if (seal) seal.textContent = '✦';
+    if (kicker) kicker.textContent = 'CAMPANHA CONCLUÍDA';
+    if (title) title.textContent = 'Você venceu';
+    if (copy) copy.textContent = 'Você venceu a fase 90 e concluiu toda a campanha. Todos os biomas foram atravessados.';
   } else if (result === 'loss') {
-    seal.textContent = '☾'; kicker.textContent = 'O CREPÚSCULO FECHA';
-    title.textContent = 'A Corte venceu'; copy.textContent = 'Seu clã ficou sem animais no campo. A noite pertence à Corte Oca.';
+    if (seal) seal.textContent = '☾';
+    if (kicker) kicker.textContent = 'O CREPÚSCULO FECHA';
+    if (title) title.textContent = 'A Corte venceu';
+    if (copy) copy.textContent = 'Seu clã ficou sem animais no campo. A noite pertence à Corte Oca.';
   } else {
-    seal.textContent = '◌'; kicker.textContent = 'QUEDA COMPARTILHADA';
-    title.textContent = 'Empate'; copy.textContent = 'Os dois clãs caíram ao mesmo tempo. A floresta não escolhe vencedor.';
+    if (seal) seal.textContent = '◌';
+    if (kicker) kicker.textContent = 'QUEDA COMPARTILHADA';
+    if (title) title.textContent = 'Empate';
+    if (copy) copy.textContent = 'Os dois clãs caíram ao mesmo tempo. A floresta não escolhe vencedor.';
   }
 
   if (!dialog.open) dialog.showModal();
@@ -725,19 +751,22 @@ async function endShift() {
   state.busy = false;
   render();
 }
-$('#biome-map').addEventListener('click', (event) => {
-  const target = event.target.closest('[data-map-start]');
-  if (target) chooseMapRoute();
-});
-$('#biome-map').addEventListener('keydown', (event) => {
-  if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-map-start]')) {
-    event.preventDefault();
-    chooseMapRoute();
-  }
-});
-$('#map-dialog').addEventListener('cancel', (event) => event.preventDefault());
-$('#end-turn').addEventListener('click',endShift);
-$('#sacrifice-button').addEventListener('click',()=>{
+const biomeMap = $('#biome-map');
+if (biomeMap) {
+  biomeMap.addEventListener('click', (event) => {
+    const target = event.target.closest('[data-map-start]');
+    if (target) chooseMapRoute();
+  });
+  biomeMap.addEventListener('keydown', (event) => {
+    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-map-start]')) {
+      event.preventDefault();
+      chooseMapRoute();
+    }
+  });
+}
+$('#map-dialog')?.addEventListener('cancel', (event) => event.preventDefault());
+$('#end-turn')?.addEventListener('click',endShift);
+$('#sacrifice-button')?.addEventListener('click',()=>{
   if (state.busy || state.finished) return;
   state.sacrificing = !state.sacrificing;
   if (state.sacrificing) state.selected = null;
@@ -750,7 +779,9 @@ function renderDeckDialog() {
   state.deck.forEach(addCard);
   state.player.forEach((unit) => { if (unit) addCard(unit.card.id); });
 
-  $('#deck-grid').innerHTML = CARDS
+  const deckGrid = $('#deck-grid');
+  if (!deckGrid) return;
+  deckGrid.innerHTML = CARDS
     .filter((card) => card.unlocked !== false && PLAYER_CARD_IDS.includes(card.id))
     .map((card) => {
       const quantity = grouped[card.id] || 0;
@@ -763,35 +794,43 @@ function renderDeckDialog() {
     }).join('');
 }
 
-$('#deck-button').addEventListener('click',()=>{ renderDeckDialog(); $('#deck-dialog').showModal(); });
-$('#close-deck').addEventListener('click',()=>$('#deck-dialog').close());
-$('#deck-dialog').addEventListener('click',(event)=>{ if(event.target===$('#deck-dialog')) $('#deck-dialog').close(); });
-$('#new-game').addEventListener('click',newGame);
-$('#rules-button').addEventListener('click',()=>$('#rules-dialog').showModal());
-$('#close-rules').addEventListener('click',()=>$('#rules-dialog').close());
-$('#okay-rules').addEventListener('click',()=>$('#rules-dialog').close());
-$('#rules-dialog').addEventListener('click',(event)=>{if(event.target===$('#rules-dialog')) $('#rules-dialog').close();});
-$('#play-again').addEventListener('click',()=>{$('#result-dialog').close();newGame();});
-$('#result-dialog').addEventListener('click',(event)=>{if(event.target===$('#result-dialog')) $('#result-dialog').close();});
+$('#deck-button')?.addEventListener('click',()=>{ renderDeckDialog(); $('#deck-dialog')?.showModal(); });
+$('#close-deck')?.addEventListener('click',()=>$('#deck-dialog')?.close());
+$('#deck-dialog')?.addEventListener('click',(event)=>{ if(event.target===$('#deck-dialog')) $('#deck-dialog').close(); });
+$('#new-game')?.addEventListener('click',newGame);
+$('#rules-button')?.addEventListener('click',()=>$('#rules-dialog')?.showModal());
+$('#close-rules')?.addEventListener('click',()=>$('#rules-dialog')?.close());
+$('#okay-rules')?.addEventListener('click',()=>$('#rules-dialog')?.close());
+$('#rules-dialog')?.addEventListener('click',(event)=>{if(event.target===$('#rules-dialog')) $('#rules-dialog')?.close();});
+$('#play-again')?.addEventListener('click',()=>{$('#result-dialog')?.close();newGame();});
+$('#result-dialog')?.addEventListener('click',(event)=>{if(event.target===$('#result-dialog')) $('#result-dialog')?.close();});
 
 function showTitleScreen() {
-  $('#title-screen').hidden = false;
-  $('#bestiary-screen').hidden = true;
-  $('#game-shell').hidden = true;
+  const title = $('#title-screen');
+  const bestiary = $('#bestiary-screen');
+  const game = $('#game-shell');
+  if (title) title.hidden = false;
+  if (bestiary) bestiary.hidden = true;
+  if (game) game.hidden = true;
 }
 
-$('#title-play').addEventListener('click',()=>{
-  $('#title-screen').hidden = true;
-  $('#bestiary-screen').hidden = true;
-  $('#game-shell').hidden = false;
+$('#title-play')?.addEventListener('click',()=>{
+  const title = $('#title-screen');
+  const bestiary = $('#bestiary-screen');
+  const game = $('#game-shell');
+  if (title) title.hidden = true;
+  if (bestiary) bestiary.hidden = true;
+  if (game) game.hidden = false;
   newGame();
 });
-$('#title-bestiary').addEventListener('click',()=>{
-  $('#title-screen').hidden = true;
-  $('#bestiary-screen').hidden = false;
+$('#title-bestiary')?.addEventListener('click',()=>{
+  const title = $('#title-screen');
+  const bestiary = $('#bestiary-screen');
+  if (title) title.hidden = true;
+  if (bestiary) bestiary.hidden = false;
 });
-$('#bestiary-back').addEventListener('click',showTitleScreen);
-$('#title-exit').addEventListener('click',()=>{
+$('#bestiary-back')?.addEventListener('click',showTitleScreen);
+$('#title-exit')?.addEventListener('click',()=>{
   try {
     window.close();
   } catch (_) {}
