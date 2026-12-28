@@ -1093,4 +1093,3 @@ $('#title-exit')?.addEventListener('click',()=>{
 });
 
 showTitleScreen();
-newGame();
