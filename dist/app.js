@@ -33,40 +33,36 @@ function renderBiomeMap() {
   const title = $('#map-title');
   const copy = $('#map-route-copy');
   const start = Math.floor((state.pendingPhase - 1) / 10) * 10 + 1;
-  const nextIndex = state.routeIndex < 0 ? 0 : state.routeIndex + 1;
+  const pendingIndex = (state.pendingPhase - start);
   const biome = biomeForPhase(state.pendingPhase);
   title.textContent = `${biome} · fases ${start}–${start + 9}`;
-  copy.textContent = state.routeIndex < 0
-    ? 'Escolha o início da trilha para entrar no próximo bioma.'
-    : `Escolha uma trilha para a fase ${state.pendingPhase}${state.pendingPhase % 10 === 0 ? ' · confronto do cavalo-chefe' : ''}.`;
+  copy.textContent = `Clique na fase ${state.pendingPhase} para entrar nela${state.pendingPhase % 10 === 0 ? ' · confronto do cavalo-chefe' : ''}.`;
 
   const paths = [];
   for (let index = 0; index < 9; index++) {
     const from = state.routeMap.points[index];
     const to = state.routeMap.points[index + 1];
-    const active = index < state.routeIndex;
-    const selectable = index === state.routeIndex && state.routeIndex >= 0;
+    const active = state.completedPhases.includes(start + index);
     const branch = from.branches;
     const curves = branch ? [-27, 27] : [0];
-    curves.forEach((offset, routeIndex) => {
+    curves.forEach((offset) => {
       const middleX = (from.x + to.x) / 2;
       const middleY = (from.y + to.y) / 2 + offset;
       const d = `M ${from.x} ${from.y} Q ${middleX} ${middleY} ${to.x} ${to.y}`;
-      paths.push(`<path class="map-path ${active ? 'completed' : ''} ${selectable ? 'selectable' : ''} ${branch ? 'branch-path' : ''}" d="${d}" ${selectable ? `data-map-route="${routeIndex}" role="button" tabindex="0" aria-label="Escolher ${routeIndex === 0 ? 'a trilha alta' : 'a trilha baixa'} para a fase ${state.pendingPhase}"` : 'aria-hidden="true"'} />`);
+      paths.push(`<path class="map-path ${active ? 'completed' : ''} ${branch ? 'branch-path' : ''}" d="${d}" aria-hidden="true" />`);
     });
   }
   const dots = state.routeMap.points.map((point, index) => {
     const isBoss = index === 9;
     const absolutePhase = start + index;
     const isCompleted = state.completedPhases.includes(absolutePhase);
-    const isCurrent = state.routeIndex === index;
-    const isAvailable = index === nextIndex && state.routeIndex < 0;
-    const isCleared = isCompleted || index < state.routeIndex;
-    const clickableStart = isAvailable;
+    const isAvailable = absolutePhase === state.pendingPhase;
+    const isCleared = isCompleted || absolutePhase < state.pendingPhase;
     const label = isBoss ? '🐴' : String(index + 1);
-    return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCurrent ? 'current' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${clickableStart ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 240 * 100}%" ${clickableStart ? 'data-map-start aria-label="Entrar na próxima região, fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
+    return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${isAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 240 * 100}%" ${isAvailable ? 'data-map-start aria-label="Entrar na fase ' + state.pendingPhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
   }).join('');
-  map.innerHTML = `<svg class="map-lines" viewBox="0 0 1000 240" role="img" aria-label="Trilha com dez etapas">${paths.join('')}</svg>${dots}`;
+  void pendingIndex;
+  map.innerHTML = `<svg class="map-lines" viewBox="0 0 1000 240" role="img" aria-label="Trilha com dez fases">${paths.join('')}</svg>${dots}`;
 }
 function showBiomeMap() {
   renderBiomeMap();
@@ -142,7 +138,7 @@ function renderHand() {
 }
 function renderMarket() {
   const disabled = state.coins < 3 || state.busy || state.finished;
-  $('#market-items').innerHTML = `<div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn" data-buy ${disabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 3 moedas">◉ 3</button></div>`;
+  $('#market-items').innerHTML = `<div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn" data-buy ${disabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 3 moedas"><b class="gold-coin">●</b> 3</button></div>`;
   $('#market-items').querySelector('[data-buy]').addEventListener('click', purchase);
 }
 function setupEncounter() {
@@ -204,8 +200,33 @@ function flashScoreGain(side) {
   purse?.classList.add('score-gain');
   window.setTimeout(() => purse?.classList.remove('score-gain'), 850);
 }
+function isBossPhase() {
+  return state.phase % 10 === 0;
+}
+
+function isBossDefeated() {
+  if (!isBossPhase()) return false;
+  return !state.enemy.some(unit => unit?.card.id === 'plain-horse')
+    && !state.enemyReserve.some(unit => unit?.card.id === 'plain-horse');
+}
+
 function checkScoreWinner() {
   if (state.finished) return true;
+
+  if (isBossPhase()) {
+    if (isBossDefeated()) {
+      if (state.phase >= 90) {
+        state.finished = true;
+        showMatchResult('win');
+        render();
+      } else {
+        completePhaseAndAdvance();
+      }
+      return true;
+    }
+    return false;
+  }
+
   if (state.score >= 10 && state.enemyScore >= 10) {
     state.finished = true;
     showMatchResult('draw');
@@ -213,13 +234,7 @@ function checkScoreWinner() {
     return true;
   }
   if (state.score >= 10) {
-    if (state.phase >= 90) {
-      state.finished = true;
-      showMatchResult('win');
-      render();
-    } else {
-      completePhaseAndAdvance();
-    }
+    completePhaseAndAdvance();
     return true;
   }
   if (state.enemyScore >= 10) {
@@ -409,7 +424,7 @@ async function combat(attackerSide) {
         state.coins++;
         state.score = Math.min(10, state.score + 1);
         laneNode?.classList.add('coin-earned');
-        laneNode?.insertAdjacentHTML('beforeend', '<span class="coin-pop" aria-hidden="true"><b>◉</b><em>+1</em></span>');
+        laneNode?.insertAdjacentHTML('beforeend', '<span class="coin-pop" aria-hidden="true"><b class="gold-coin">●</b><em>+1</em></span>');
         flashScoreGain('player');
         window.setTimeout(() => laneNode?.classList.remove('coin-earned'), 900);
         window.setTimeout(() => laneNode?.querySelector('.coin-pop')?.remove(), 1100);
@@ -417,7 +432,7 @@ async function combat(attackerSide) {
         state.enemyCoins++;
         state.enemyScore = Math.min(10, state.enemyScore + 1);
         laneNode?.classList.add('coin-earned');
-        laneNode?.insertAdjacentHTML('beforeend', '<span class="coin-pop" aria-hidden="true"><b>◉</b><em>+1</em></span>');
+        laneNode?.insertAdjacentHTML('beforeend', '<span class="coin-pop" aria-hidden="true"><b class="gold-coin">●</b><em>+1</em></span>');
         flashScoreGain('enemy');
         window.setTimeout(() => laneNode?.classList.remove('coin-earned'), 900);
         window.setTimeout(() => laneNode?.querySelector('.coin-pop')?.remove(), 1100);
@@ -619,12 +634,10 @@ async function endShift() {
   render();
 }
 $('#biome-map').addEventListener('click', (event) => {
-  const route = event.target.closest('[data-map-route]');
-  const start = event.target.closest('[data-map-start]');
-  if (route || start) chooseMapRoute();
+  if (event.target.closest('[data-map-start]')) chooseMapRoute();
 });
 $('#biome-map').addEventListener('keydown', (event) => {
-  if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-map-route]')) {
+  if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-map-start]')) {
     event.preventDefault();
     chooseMapRoute();
   }
