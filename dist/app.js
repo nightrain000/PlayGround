@@ -2,7 +2,7 @@ const CARDS = [
   {id:'rabbit',name:'Coelho',emoji:'🐇',atk:1,hp:3,ability:'Ataca para frente',kind:'regular',glow:'#bd9c79'},
   {id:'bird',name:'Pássaro',emoji:'🐦',atk:1,hp:1,ability:'Ataca para frente',kind:'regular',glow:'#82909b'},
   {id:'squirrel',name:'Esquilo',emoji:'🐿️',atk:1,hp:2,ability:'Ataca para frente',kind:'regular',glow:'#d18e5d'},
-  {id:'rooster',name:'Galo',emoji:'🐓',abilityEmoji:'🐔',atk:1,hp:2,ability:'Canta no primeiro turno: +1 ataque aos aliados adjacentes',kind:'regular',glow:'#d7a94f'}
+  {id:'rooster',name:'Galo',emoji:'🐓',atk:1,hp:2,ability:'Canta no primeiro turno: +1 ataque aos aliados adjacentes',kind:'regular',glow:'#d7a94f'}
 ];
 const PLAIN_BOSS = {id:'plain-horse',name:'Cavalo da Planície',emoji:'🐴',atk:3,hp:30,ability:'Ataca a menor vida',kind:'boss',glow:'#c5a86d'};
 const byId = Object.fromEntries(CARDS.map((card) => [card.id, card]));
@@ -134,21 +134,22 @@ function newGame() {
 }
 function countBeasts(board) { return board.filter(Boolean).length; }
 function cardInHand(cardId) { return state.hand.includes(cardId); }
-function renderUnit(unit, opponent=false) {
+function renderUnit(unit, opponent=false, activeBoard=false) {
   if (!unit) return '';
   const card = unit.card;
   const directionLabel = 'para frente';
-  const abilityBadge = card.abilityEmoji ? `<span aria-label="Canto do galo">${card.abilityEmoji}</span>` : '';
-  const effectiveAtk = unit.roosterBuff ? card.atk + 1 : card.atk;
+  const buffed = activeBoard && card.id !== 'rooster' && unit.roosterBuff;
+  const buffBadge = buffed ? '<span class="rooster-buff" aria-label="Buffado pelo canto do galo">🐔</span>' : '';
+  const effectiveAtk = buffed ? card.atk + 1 : card.atk;
   return `<div class="unit-card ${opponent?'opponent':''}" style="--glow:${card.glow}" title="${card.name}: ${effectiveAtk} damage, ${unit.hp}/${card.hp} life, attacks ${directionLabel}">
     <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${unit.hp}</span><span class="attack-direction" aria-label="Ataque ${directionLabel}">↑</span><span class="stat-claw" aria-label="Dano">⚔ ${effectiveAtk}</span></span><span class="card-art">${card.emoji}</span>
-    <span class="card-info"><span class="card-name">${card.name} ${abilityBadge}</span><span class="card-ability">${card.ability}</span></span>
+    <span class="card-info"><span class="card-title"><span class="card-name">${card.name}</span>${buffBadge}</span><span class="card-ability">${card.ability}</span></span>
   </div>`;
 }
 function renderBoard(board, opponent=false) {
   const container = opponent ? $('#enemy-board') : $('#player-board');
   container.innerHTML = board.map((unit,index) => `<button class="lane ${unit?'occupied':'empty'} ${!opponent && state.selected && !unit && !state.busy && !state.finished?'open-target':''} ${!opponent && state.sacrificing && unit?'sacrificable':''}" data-lane="${index}" ${opponent?'disabled':''} aria-label="${opponent?'Opponent':'Your'} lane ${index+1}${unit?`: ${unit.card.name}, ${unit.hp} life`:': empty'}">
-    <span class="lane-number">0${index+1}</span>${unit?renderUnit(unit,opponent):'<span class="slot-empty">✧</span>'}
+    <span class="lane-number">0${index+1}</span>${unit?renderUnit(unit,opponent,true):'<span class="slot-empty">✧</span>'}
   </button>`).join('');
   if (!opponent) container.querySelectorAll('.lane').forEach((lane) => lane.addEventListener('click', () => placeSelected(Number(lane.dataset.lane))));
 }
@@ -162,10 +163,9 @@ function renderEnemyReserve() {
 function renderHand() {
   $('#player-hand').innerHTML = state.hand.map((id, index) => {
     const card = byId[id];
-    const abilityBadge = card.abilityEmoji ? `<span aria-label="Canto do galo">${card.abilityEmoji}</span>` : '';
     return `<button class="hand-card ${state.selected===index?'selected':''} ${state.busy||state.finished?'unavailable':''}" data-hand="${index}" style="--glow:${card.glow}" aria-label="${card.name}, ${card.atk} attack, ${card.hp} life, ${card.ability}${state.selected===index?', selected':''}" ${state.busy||state.finished?'disabled':''}>
       <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">↑</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
-      <span class="card-info"><span class="card-name">${card.name} ${abilityBadge}</span><span class="card-ability">${card.ability}</span></span>
+      <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
     </button>`;
   }).join('') || '<div class="empty-hand">Sem cartas na mão. Compre uma carta misteriosa por 3 moedas para adicioná-la à mão.</div>';
   $('#player-hand').querySelectorAll('.hand-card').forEach((button) => button.addEventListener('click', () => {
@@ -442,11 +442,9 @@ async function combat(attackerSide) {
   const damage = Array(4).fill(0);
   const attackers = attackerSide === 'player' ? state.player : state.enemy;
   const targets = attackerSide === 'player' ? state.enemy : state.player;
+  const clearRoosterBuffs = () => attackers.forEach(unit => { if (unit) unit.roosterBuff = false; });
 
-  attackers.forEach((unit, lane) => {
-    if (!unit) return;
-    unit.roosterBuff = false;
-  });
+  clearRoosterBuffs();
 
   attackers.forEach((unit, lane) => {
     if (unit?.card.id !== 'rooster' || !unit.roosterTurnReady) return;
@@ -456,6 +454,7 @@ async function combat(attackerSide) {
     });
     unit.roosterTurnReady = false;
   });
+  render();
 
   for (let lane = 0; lane < 4; lane++) {
     const attacker = attackers[lane];
@@ -484,11 +483,17 @@ async function combat(attackerSide) {
         window.setTimeout(() => laneNode?.classList.remove('coin-earned'), 900);
         window.setTimeout(() => laneNode?.querySelector('.coin-pop')?.remove(), 1100);
       }
-      if (checkScoreWinner()) return;
+      if (checkScoreWinner()) {
+        clearRoosterBuffs();
+        render();
+        return;
+      }
     }
   }
 
   if (!damage.some(Boolean)) {
+    clearRoosterBuffs();
+    render();
     await new Promise(resolve => setTimeout(resolve, 260));
     return;
   }
@@ -555,6 +560,7 @@ async function combat(attackerSide) {
       flashScoreGain('enemy');
     }
   });
+  clearRoosterBuffs();
   render();
   checkScoreWinner();
 }
@@ -714,10 +720,9 @@ function renderDeckDialog() {
 
   $('#deck-grid').innerHTML = CARDS.map((card) => {
     const quantity = grouped[card.id] || 0;
-    const abilityBadge = card.abilityEmoji ? ` ${card.abilityEmoji}` : '';
     return `<article class="deck-card" style="--glow:${card.glow}">
       <span class="deck-card-art">${card.emoji}</span>
-      <b>${card.name}${abilityBadge}</b>
+      <b>${card.name}</b>
       <small>⚔ ${card.atk} · ♥ ${card.hp}</small>
       <span class="deck-quantity">×${quantity}</span>
     </article>`;
