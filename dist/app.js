@@ -17,14 +17,23 @@ const PLAYER_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
 const INITIAL_PLAYER_DECK = ['rabbit','rabbit','bird','bird','squirrel','squirrel'];
 const SCORE_TO_WIN = 1; // Temporário para depuração.
 const PHASES_PER_BIOME = 20;
-const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * 9;
-const BRIARN_CARD_IDS = ['duck', 'goose', 'dove', 'rooster'];
-const BRIARN_PHASE_OFFSETS = [3];
-const ENEMY_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
 const BIOMES = [
   'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
   'Montanhas de Gelo', 'Oceano', 'Profundo Oceano', 'Abismo'
 ];
+const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * BIOMES.length;
+const BRIARN_CARD_IDS = ['duck', 'goose', 'dove', 'rooster'];
+function makeBriarnPhaseOffsets() {
+  const normalPhaseOffsets = Array.from({ length: PHASES_PER_BIOME - 1 }, (_, index) => index + 1);
+  return BIOMES.map((_, biomeIndex) => {
+    if (biomeIndex === 0) {
+      const randomOffset = shuffled(normalPhaseOffsets.filter(offset => offset !== 3))[0];
+      return [3, randomOffset].sort((a, b) => a - b);
+    }
+    return shuffled(normalPhaseOffsets).slice(0, 2).sort((a, b) => a - b);
+  });
+}
+const ENEMY_CARD_IDS = ['rabbit', 'bird', 'squirrel'];
 let state;
 let toastTimer;
 const $ = (selector) => document.querySelector(selector);
@@ -50,7 +59,7 @@ function getEnemyDeckForPhase(phase) {
   return deck;
 }
 
-function makeRouteMap() {
+function makeRouteMap(offsetsByBiome = state?.briarnOffsetsByBiome) {
   const routeX = [500, 790, 570, 210, 430, 760, 520, 180, 410, 810, 610, 330, 740, 500, 220, 680, 390, 820, 560, 280];
   const points = Array.from({ length: PHASES_PER_BIOME }, (_, index) => ({
     x: routeX[index],
@@ -59,21 +68,38 @@ function makeRouteMap() {
 
   return {
     points,
-    branches: BRIARN_PHASE_OFFSETS.map((offset) => ({
+    branches: (offsetsByBiome || []).flatMap((offsets, biomeIndex) => offsets.map(offset => ({
       offset,
+      biomeIndex,
       fightPhaseOffset: offset - 1,
       shopPhaseOffset: offset
-    })),
+    }))),
     branchFor(absolutePhase) {
+      if (!isBriarnPhase(absolutePhase)) return null;
       const offset = ((absolutePhase - 1) % PHASES_PER_BIOME) + 1;
-      return BRIARN_PHASE_OFFSETS.includes(offset)
-        ? { offset, fightPhaseOffset: offset - 1, shopPhaseOffset: offset }
-        : null;
+      return { offset, fightPhaseOffset: offset - 1, shopPhaseOffset: offset };
     }
   };
 }
 function biomeForPhase(phase) {
   return BIOMES[Math.min(Math.floor((phase - 1) / PHASES_PER_BIOME), BIOMES.length - 1)];
+}
+function briarnPhasesForBiome(biomeStart = 1) {
+  const biomeIndex = Math.floor((biomeStart - 1) / PHASES_PER_BIOME);
+  return (state?.briarnOffsetsByBiome?.[biomeIndex] || [])
+    .map(offset => biomeStart + offset - 1)
+    .filter(phase => phase <= CAMPAIGN_END_PHASE);
+}
+function isBriarnPhase(phase) {
+  if (!Number.isInteger(phase) || phase < 1 || phase > CAMPAIGN_END_PHASE || phase % PHASES_PER_BIOME === 0) return false;
+  const biomeStart = Math.floor((phase - 1) / PHASES_PER_BIOME) * PHASES_PER_BIOME + 1;
+  return briarnPhasesForBiome(biomeStart).includes(phase);
+}
+function canUnlockBriarn(phase) {
+  const firstCampaignPhase = phase === 1 && state.phase === 1 && state.completedPhases.length === 0;
+  const previousRouteCleared = state.completedPhases.includes(phase - 1)
+    || state.shopVisitedPhases.includes(phase - 1);
+  return phase === state.pendingPhase && (firstCampaignPhase || previousRouteCleared);
 }
 function absolutePhaseIsPending(phase) {
   return phase === state.pendingPhase;
@@ -88,8 +114,7 @@ function renderBiomeMap() {
   const biome = biomeForPhase(state.pendingPhase);
   if (title) title.textContent = `${biome} · fases ${start}–${start + PHASES_PER_BIOME - 1}`;
   if (copy) {
-    const pendingOffset = ((state.pendingPhase - 1) % PHASES_PER_BIOME) + 1;
-    copy.textContent = BRIARN_PHASE_OFFSETS.includes(pendingOffset)
+    copy.textContent = isBriarnPhase(state.pendingPhase)
       ? `Bifurcação na fase ${state.pendingPhase}: escolha combate ou visite Briarn. Conclua a fase anterior para desbloquear ambas.`
       : `Clique na fase ${state.pendingPhase} para entrar nela${state.pendingPhase % PHASES_PER_BIOME === 0 ? ' · confronto do cavalo-chefe' : ''}.`;
   }
@@ -113,12 +138,9 @@ function renderBiomeMap() {
     const isBoss = index === PHASES_PER_BIOME - 1;
     const absolutePhase = start + index;
     const isCompleted = state.completedPhases.includes(absolutePhase);
-    const isShop = BRIARN_PHASE_OFFSETS.includes(index + 1);
+    const isShop = isBriarnPhase(absolutePhase);
     const shopVisited = state.shopVisitedPhases.includes(absolutePhase);
-    const shopUnlocked = isShop
-      && state.completedPhases.includes(absolutePhase - 1)
-      && !shopVisited
-      && (state.nextShopPhase === absolutePhase || absolutePhase === state.pendingPhase);
+    const shopUnlocked = isShop && canUnlockBriarn(absolutePhase) && !shopVisited;
     const combatAvailable = absolutePhase === state.pendingPhase && (!isShop || shopUnlocked);
     const isAvailable = isShop ? shopUnlocked : combatAvailable;
     const isCleared = isCompleted || absolutePhase < state.pendingPhase || shopVisited;
@@ -155,9 +177,10 @@ function showBiomeMap() {
   }
 }
 function newGame() {
+  const briarnOffsetsByBiome = makeBriarnPhaseOffsets();
   state = {
-    round: 1, phase: 1, playerPlaysThisTurn: 0, coins: 0, silverCoins: 0, lifeCoins: 0, enemyCoins: 0, enemySilverCoins: 0, enemyLifeCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
-    completedPhases: [], pendingPhase: null, nextShopPhase: 3, briarnPhases: new Set(), shopVisitedPhases: [], randomShopsEnabled: true, routeMap: makeRouteMap(), routeIndex: 0,
+    round: 1, phase: 1, playerPlaysThisTurn: 0, coins: 0, silverCoins: 0, lifeCoins: 0, enemyCoins: 0, enemySilverCoins: 0, enemyLifeCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: true, transitioning: true, finished: false,
+    completedPhases: [], pendingPhase: 1, nextShopPhase: null, briarnPhases: new Set(), briarnOffsetsByBiome, shopVisitedPhases: [], randomShopsEnabled: true, routeMap: makeRouteMap(briarnOffsetsByBiome), routeIndex: 0,
     player: [null, null, null, null],
     enemy: [null, null, null, null],
     enemyReserve: [null, null, null, null],
@@ -170,6 +193,7 @@ function newGame() {
   while (state.hand.length < 5 && state.deck.length) state.hand.push(state.deck.pop());
   setupEncounter();
   render();
+  showBiomeMap();
 }
 function countBeasts(board) { return board.filter(Boolean).length; }
 function cardInHand(cardId) { return state.hand.includes(cardId); }
@@ -278,10 +302,10 @@ function buyAnimal(cardId, offerIndex) {
   renderAnimalShop();
 }
 function visitNextShop() {
-  const shopPhase = state.nextShopPhase;
+  const shopPhase = state.pendingPhase;
   if (!shopPhase
-    || !BRIARN_PHASE_OFFSETS.includes(((shopPhase - 1) % PHASES_PER_BIOME) + 1)
-    || !state.completedPhases.includes(shopPhase - 1)
+    || !isBriarnPhase(shopPhase)
+    || !canUnlockBriarn(shopPhase)
     || state.shopVisitedPhases.includes(shopPhase)) return false;
 
   if (!state.shopVisitedPhases.includes(shopPhase)) {
@@ -295,33 +319,12 @@ function visitNextShop() {
   state.transitioning = true;
   state.busy = true;
 
-  const start = Math.floor((shopPhase - 1) / PHASES_PER_BIOME) * PHASES_PER_BIOME + 1;
-  const fixed = briarnPhasesForBiome(start);
-  state.nextShopPhase = fixed.find(phase =>
-    phase > shopPhase
-    && state.completedPhases.includes(phase - 1)
-    && !state.shopVisitedPhases.includes(phase)
-  ) || null;
-
+  state.nextShopPhase = null;
   state.routeMap = makeRouteMap();
   state.routeIndex = shopPhase % PHASES_PER_BIOME;
   render();
   showBiomeMap();
   return true;
-}
-function briarnPhasesForBiome(biomeStart = 1) {
-  return BRIARN_PHASE_OFFSETS.map(offset => biomeStart + offset - 1)
-    .filter(phase => phase <= CAMPAIGN_END_PHASE);
-}
-
-function chooseRandomShopPhase() {
-  const start = Math.floor((state.phase - 1) / PHASES_PER_BIOME) * PHASES_PER_BIOME + 1;
-  const fixed = briarnPhasesForBiome(start);
-  return fixed.find(phase =>
-    phase > state.phase
-    && !state.completedPhases.includes(phase)
-    && !state.shopVisitedPhases.includes(phase)
-  ) || null;
 }
 function setupEncounter() {
   state.enemy = [null, null, null, null];
@@ -846,18 +849,7 @@ function advanceEncounter() {
   }
 
   state.pendingPhase = state.phase + 1;
-  if (state.randomShopsEnabled) {
-    const start = Math.floor((state.phase - 1) / PHASES_PER_BIOME) * PHASES_PER_BIOME + 1;
-    const fixed = briarnPhasesForBiome(start);
-    state.nextShopPhase = fixed.find(phase =>
-      phase > state.phase
-      && state.completedPhases.includes(phase - 1)
-      && !state.shopVisitedPhases.includes(phase)
-    ) || fixed.find(phase =>
-      phase === state.pendingPhase
-      && !state.shopVisitedPhases.includes(phase)
-    ) || null;
-  }
+  state.nextShopPhase = isBriarnPhase(state.pendingPhase) ? state.pendingPhase : null;
   if (state.phase % PHASES_PER_BIOME === 0) {
     state.routeMap = makeRouteMap();
     state.routeIndex = -1;
@@ -1001,9 +993,9 @@ if (biomeMap) {
     if (shopTarget) {
       event.preventDefault();
       const shopPhase = state.pendingPhase;
-        if (!shopPhase
-        || !BRIARN_PHASE_OFFSETS.includes(((shopPhase - 1) % PHASES_PER_BIOME) + 1)
-        || !state.completedPhases.includes(shopPhase - 1)
+      if (!shopPhase
+        || !isBriarnPhase(shopPhase)
+        || !canUnlockBriarn(shopPhase)
         || state.shopVisitedPhases.includes(shopPhase)) return;
       state.nextShopPhase = shopPhase;
       renderAnimalShop();
