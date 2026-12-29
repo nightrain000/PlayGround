@@ -135,7 +135,7 @@ function absolutePhaseIsPending(phase) {
 function newGame() {
   const briarnOffsetsByBiome = makeBriarnPhaseOffsets();
   state = {
-    round: 1, phase: 1, playerPlaysThisTurn: 0, coins: 0, silverCoins: 0, lifeCoins: 0, enemyCoins: 0, enemySilverCoins: 0, enemyLifeCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: true, transitioning: true, finished: false,
+    round: 1, phase: 1, playerPlaysThisTurn: 0, coins: 0, silverCoins: 0, lifeCoins: 0, enemyCoins: 0, enemySilverCoins: 0, enemyLifeCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: false, transitioning: false, finished: false,
     completedPhases: [], pendingPhase: 1, nextShopPhase: null, briarnPhases: new Set(), briarnOffsetsByBiome, shopVisitedPhases: [], randomShopsEnabled: true, routeMap: makeRouteMap(briarnOffsetsByBiome), routeIndex: 0,
     player: [null, null, null, null],
     enemy: [null, null, null, null],
@@ -144,7 +144,7 @@ function newGame() {
     playerDeckList: [...INITIAL_PLAYER_DECK], deck: shuffled(INITIAL_PLAYER_DECK),
     enemyHand: [],
     enemyDeck: [] ,
-    market: shuffled(PLAYER_CARD_IDS)[0], animalShopStock: null, log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
+    market: shuffled(PLAYER_CARD_IDS)[0], animalShopStock: null, log: ['DEBUG: partida iniciada diretamente na fase 1.'], history: [], expanded: false
   };
   while (state.hand.length < 3 && state.deck.length) state.hand.push(state.deck.pop());
   setupEncounter();
