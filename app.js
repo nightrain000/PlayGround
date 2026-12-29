@@ -215,9 +215,12 @@ function renderMarket() {
   const market = $('#market-items');
   if (!market) return;
   const buyDisabled = state.lifeCoins < 1 || state.hand.length >= 3 || state.busy || state.finished;
+  const exchangeDisabled = state.coins < 2 || state.busy || state.finished;
   market.innerHTML = `
-    <div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn life-buy" data-buy ${buyDisabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 1 moeda vermelha"><b class="life-coin">●</b> 1</button></div>`;
+    <div class="market-item"><span class="market-art market-mystery" aria-hidden="true">?</span><span><span class="market-name">Carta misteriosa</span><span class="market-stats">Espécie desconhecida</span></span><button class="buy-btn life-buy" data-buy ${buyDisabled?'disabled':''} aria-label="Comprar uma carta misteriosa por 1 moeda vermelha"><b class="life-coin">●</b> 1</button></div>
+    <button class="exchange-btn" data-exchange ${exchangeDisabled?'disabled':''} aria-label="Trocar 2 moedas douradas por 1 moeda vermelha"><b class="gold-coin">●●</b><span>→</span><b class="life-coin">●</b></button>`;
   market.querySelector('[data-buy]')?.addEventListener('click', purchase);
+  market.querySelector('[data-exchange]')?.addEventListener('click', exchangeLifeCoin);
 }
 function renderAnimalShop() {
   const stock = $('#animal-shop-stock');
@@ -508,6 +511,13 @@ function placeSelected(lane) {
   state.player[lane] = makeUnit(cardId);
   state.playerPlaysThisTurn++;
   state.selected = null;
+  render();
+}
+function exchangeLifeCoin() {
+  if (state.coins < 2 || state.busy || state.finished) return;
+  state.coins -= 2;
+  state.lifeCoins++;
+  state.history.push('Você trocou 2 moedas douradas por 1 moeda vermelha.');
   render();
 }
 function purchase() {
