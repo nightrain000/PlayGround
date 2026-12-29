@@ -351,7 +351,9 @@ function setupEncounter() {
   state.enemy = [null, null, null, null];
   state.enemyReserve = [null, null, null, null];
   state.player = [null, null, null, null];
-  if (!state.hand.includes('bird')) state.hand.push('bird');
+  state.hand = state.hand.filter(cardId => cardId !== 'bird');
+  if (state.hand.length >= 3) state.hand = state.hand.slice(0, 2);
+  state.hand.unshift('bird');
   state.playerPlaysThisTurn = 0;
   state.playerLifeCoinTakenThisTurn = false;
   state.score = 0;
