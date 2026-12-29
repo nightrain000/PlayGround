@@ -218,7 +218,7 @@ function newGame() {
     enemyDeck: [] ,
     market: shuffled(PLAYER_CARD_IDS)[0], animalShopStock: null, log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
   };
-  while (state.hand.length < 3 && state.deck.length) state.hand.push(state.deck.pop());
+  if (state.deck.length) state.hand.push(state.deck.pop());
   setupEncounter();
   render();
   showBiomeMap();
@@ -266,8 +266,7 @@ function renderHand() {
   if (!hand) return;
   hand.innerHTML = state.hand.map((id, index) => {
     const card = byId[id];
-    const turnLimit = 1;
-    const cannotPlay = state.busy || state.finished || state.playerPlaysThisTurn >= turnLimit || state.playerLifeCoinTakenThisTurn;
+    const cannotPlay = state.busy || state.finished || state.playerLifeCoinTakenThisTurn;
     return `<button class="hand-card ${state.selected===index?'selected':''} ${cannotPlay?'unavailable':''}" data-hand="${index}" style="--glow:${card.glow}" aria-label="${card.name}, ${card.atk} attack, ${card.hp} life, ${card.ability}${state.selected===index?', selected':''}${cannotPlay?', indisponível neste turno':''}" ${cannotPlay?'disabled':''}>
       <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">↑</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
       <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
@@ -352,6 +351,7 @@ function setupEncounter() {
   state.enemy = [null, null, null, null];
   state.enemyReserve = [null, null, null, null];
   state.player = [null, null, null, null];
+  state.player[0] = makeUnit('bird');
   state.playerPlaysThisTurn = 0;
   state.playerLifeCoinTakenThisTurn = false;
   state.score = 0;
@@ -392,7 +392,7 @@ function render() {
   if ($('#life-count')) $('#life-count').textContent = state.lifeCoins;
   const lifeHandButton = $('#life-hand-button');
   if (lifeHandButton) {
-    lifeHandButton.disabled = state.busy || state.finished || state.playerPlaysThisTurn >= 1 || state.playerLifeCoinTakenThisTurn;
+    lifeHandButton.disabled = state.busy || state.finished || state.playerPlaysThisTurn > 0 || state.playerLifeCoinTakenThisTurn;
   }
   if ($('#enemy-coin-count')) $('#enemy-coin-count').textContent = state.enemyCoins;
   if ($('#enemy-silver-count')) $('#enemy-silver-count').textContent = state.enemySilverCoins;
@@ -571,11 +571,6 @@ function placeSelected(lane) {
     state.sacrificing = false;
     state.history.push('Você sacrificou uma criatura e ganhou 1 moeda da vida.');
     render();
-    return;
-  }
-  const turnLimit = 1;
-  if (state.playerPlaysThisTurn >= turnLimit) {
-    showToast('Limite deste turno: 1 carta.');
     return;
   }
   if (state.playerLifeCoinTakenThisTurn) {
@@ -911,7 +906,7 @@ function chooseMapRoute() {
   state.enemyScore = 0;
   state.hand = [];
   state.deck = shuffled(state.playerDeckList);
-  while (state.hand.length < 3 && state.deck.length) state.hand.push(state.deck.pop());
+  if (state.deck.length) state.hand.push(state.deck.pop());
   setupEncounter();
   say(state.phase % PHASES_PER_BIOME === 0
     ? 'Um chefe entrou no campo. Derrote-o para avançar ao próximo bioma.'
@@ -1051,7 +1046,7 @@ $('#animal-shop-dialog')?.addEventListener('click', (event) => {
 });
 $('#end-turn')?.addEventListener('click',endShift);
 $('#life-hand-button')?.addEventListener('click',()=>{
-  if (state.busy || state.finished || state.playerPlaysThisTurn >= 1 || state.playerLifeCoinTakenThisTurn) return;
+  if (state.busy || state.finished || state.playerPlaysThisTurn > 0 || state.playerLifeCoinTakenThisTurn) return;
   state.lifeCoins++;
   state.playerLifeCoinTakenThisTurn = true;
   state.selected = null;
