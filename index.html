@@ -132,6 +132,7 @@
             <aside class="hand-left-actions" aria-label="Moeda da vida e sacrifício">
               <button class="life-hand-button" id="life-hand-button" type="button" aria-label="Moeda da vida"><span class="life-hand-icon">●</span><b>MOEDA DA VIDA</b></button>
               <button class="sacrifice-button" id="sacrifice-button" type="button">Sacrificar <span>☠</span></button>
+              <button class="deck-button" id="deck-button" type="button">Meu baralho <span id="deck-count">0</span></button>
             </aside>
             <div class="hand-center">
               <div class="hand-row" id="player-hand" aria-label="Cartas na sua mão"></div>
@@ -154,6 +155,14 @@
       <p><b>3. Ganhe recursos.</b> Derrote uma criatura para ganhar 1 moeda da vida; atacar uma lane vazia concede 1 moeda dourada. Sacrifique uma criatura sua para receber 1 moeda da vida — sem pontos. Com 1 moeda vermelha, compre uma carta misteriosa, desde que tenha espaço na mão.</p>
       <p><b>4. Seja o último em pé.</b> Quando seu clã fica sem animais após encerrar seu turno, a disputa termina.</p>
     </div><button class="dialog-okay" id="okay-rules">Voltar à floresta</button>
+  </dialog>
+
+  <dialog id="deck-dialog" class="rules-dialog" aria-labelledby="deck-title">
+    <button class="dialog-close" id="close-deck" aria-label="Fechar baralho" type="button">×</button>
+    <span class="tiny-label">SUAS CARTAS RESTANTES</span>
+    <h2 id="deck-title">Meu baralho</h2>
+    <div class="deck-list" id="deck-list"></div>
+    <button class="dialog-okay" id="close-deck-button" type="button">Voltar à floresta</button>
   </dialog>
 
   <dialog id="animal-shop-dialog" class="animal-shop-dialog" aria-labelledby="animal-shop-title">

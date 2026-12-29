@@ -207,7 +207,7 @@ function showBiomeMap() {
 function newGame() {
   const briarnOffsetsByBiome = makeBriarnPhaseOffsets();
   state = {
-    round: 1, phase: 1, playerPlaysThisTurn: 0, playerLifeCoinTakenThisTurn: false, coins: 0, silverCoins: 0, lifeCoins: 0, enemyCoins: 0, enemySilverCoins: 0, enemyLifeCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: true, transitioning: true, finished: false,
+    round: 1, phase: 1, playerPlaysThisTurn: 0, playerSacrificesThisTurn: 0, playerLifeCoinTakenThisTurn: false, coins: 0, silverCoins: 0, lifeCoins: 0, enemyCoins: 0, enemySilverCoins: 0, enemyLifeCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: true, transitioning: true, finished: false,
     completedPhases: [], pendingPhase: 1, nextShopPhase: null, briarnPhases: new Set(), briarnOffsetsByBiome, shopVisitedPhases: [], randomShopsEnabled: true, routeMap: makeRouteMap(briarnOffsetsByBiome), routeIndex: 0,
     player: [null, null, null, null],
     enemy: [null, null, null, null],
@@ -355,6 +355,7 @@ function setupEncounter() {
   if (state.hand.length >= 3) state.hand = state.hand.slice(0, 2);
   state.hand.unshift('bird');
   state.playerPlaysThisTurn = 0;
+  state.playerSacrificesThisTurn = 0;
   state.playerLifeCoinTakenThisTurn = false;
   state.score = 0;
   state.enemyScore = 0;
@@ -392,6 +393,7 @@ function render() {
   if ($('#coin-count')) $('#coin-count').textContent = state.coins;
   if ($('#silver-count')) $('#silver-count').textContent = state.silverCoins;
   if ($('#life-count')) $('#life-count').textContent = state.lifeCoins;
+  if ($('#deck-count')) $('#deck-count').textContent = state.deck.length;
   const lifeHandButton = $('#life-hand-button');
   if (lifeHandButton) {
     lifeHandButton.disabled = state.busy || state.finished || state.playerPlaysThisTurn > 0 || state.playerLifeCoinTakenThisTurn;
@@ -428,7 +430,7 @@ function render() {
   }
   const sacrifice = $('#sacrifice-button');
   if (sacrifice) {
-    sacrifice.disabled = state.busy || state.finished;
+    sacrifice.disabled = state.busy || state.finished || state.playerSacrificesThisTurn >= 1;
     sacrifice.classList.toggle('active', state.sacrificing);
     sacrifice.innerHTML = state.sacrificing ? 'Cancelar <span>×</span>' : 'Sacrificar <span>☠</span>';
   }
@@ -567,9 +569,11 @@ function singWithRooster(lane) {
 function placeSelected(lane) {
   if (state.busy || state.finished) return;
   if (state.sacrificing) {
+    if (state.playerSacrificesThisTurn >= 1) { showToast('Você já sacrificou uma criatura neste turno.'); state.sacrificing = false; render(); return; }
     if (!state.player[lane]) { showToast('Selecione uma criatura no tabuleiro.'); return; }
     state.player[lane] = null;
     state.lifeCoins++;
+    state.playerSacrificesThisTurn++;
     state.sacrificing = false;
     state.history.push('Você sacrificou uma criatura e ganhou 1 moeda da vida.');
     render();
@@ -998,6 +1002,7 @@ async function endShift() {
 
     state.round++;
     state.playerPlaysThisTurn = 0;
+    state.playerSacrificesThisTurn = 0;
     state.playerLifeCoinTakenThisTurn = false;
     drawEnemyAfterRound();
     maybeEnemyPurchase();
@@ -1056,11 +1061,26 @@ $('#life-hand-button')?.addEventListener('click',()=>{
   render();
 });
 $('#sacrifice-button')?.addEventListener('click',()=>{
-  if (state.busy || state.finished) return;
+  if (state.busy || state.finished || state.playerSacrificesThisTurn >= 1) return;
   state.sacrificing = !state.sacrificing;
   if (state.sacrificing) state.selected = null;
   render();
 });
+$('#deck-button')?.addEventListener('click',()=>{
+  const list = $('#deck-list');
+  if (list) {
+    list.innerHTML = state.deck.length
+      ? state.deck.map(cardId => {
+          const card = byId[cardId];
+          return card ? `<div class="deck-card"><span>${card.emoji}</span><b>${card.name}</b></div>` : '';
+        }).join('')
+      : '<p class="deck-empty">Seu baralho está vazio.</p>';
+  }
+  if ($('#deck-count')) $('#deck-count').textContent = String(state.deck.length);
+  $('#deck-dialog')?.showModal();
+});
+$('#close-deck')?.addEventListener('click',()=>$('#deck-dialog')?.close());
+$('#close-deck-button')?.addEventListener('click',()=>$('#deck-dialog')?.close());
 $('#new-game')?.addEventListener('click',newGame);
 $('#rules-button')?.addEventListener('click',()=>$('#rules-dialog')?.showModal());
 $('#close-rules')?.addEventListener('click',()=>$('#rules-dialog')?.close());
