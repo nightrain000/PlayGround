@@ -188,11 +188,11 @@ function renderBiomeMap() {
       const shopLabel = shopUnlocked
         ? `<button type="button" class="route-choice shop-choice" data-open-animal-shop aria-label="Visitar a loja de Briarn da fase ${absolutePhase}">♞<small>Briarn</small></button>`
         : `<span class="route-choice route-choice-disabled" aria-label="Loja bloqueada">♞<small>Briarn</small></span>`;
-      return `<div class="branch-node ${shopUnlocked ? 'available' : shopVisited ? 'visited' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" aria-label="Bifurcação de Briarn da fase ${absolutePhase}"><span class="branch-node-seal">${shopVisited ? '✓' : '◆'}</span><div class="branch-path branch-left-path">${shopLabel}</div><div class="branch-path branch-right-path">${fightLabel}</div></div>`;
+      return `<div class="branch-node ${shopUnlocked ? 'available' : shopVisited ? 'visited' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 10}%" aria-label="Bifurcação de Briarn da fase ${absolutePhase}"><span class="branch-node-seal">${shopVisited ? '✓' : '◆'}</span><div class="branch-path branch-left-path">${shopLabel}</div><div class="branch-path branch-right-path">${fightLabel}</div></div>`;
     }
 
     const label = isBoss ? '🐴' : '⚔';
-    return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${combatAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" ${combatAvailable ? 'data-map-start aria-label="Entrar na fase ' + absolutePhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
+    return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${combatAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 10}%" ${combatAvailable ? 'data-map-start aria-label="Entrar na fase ' + absolutePhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
   }).join('');
   void pendingIndex;
   map.innerHTML = `<div class="map-canvas"><svg class="map-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" aria-label="Trilha vertical com vinte fases">${paths.join('')}</svg>${dots}</div>`;
