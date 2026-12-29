@@ -137,45 +137,44 @@ function renderBiomeMap() {
   const title = $('#map-title');
   const copy = $('#map-route-copy');
   if (!map || !state.pendingPhase) return false;
+
   const start = Math.floor((state.pendingPhase - 1) / PHASES_PER_BIOME) * PHASES_PER_BIOME + 1;
   const biome = biomeForPhase(state.pendingPhase);
   if (title) title.textContent = `${biome} · fases ${start}–${start + PHASES_PER_BIOME - 1}`;
-  if (copy) {
-    copy.textContent = isBriarnPhase(state.pendingPhase)
-      ? `Bifurcação na fase ${state.pendingPhase}: escolha Briarn à esquerda ou Combate à direita.`
-      : `Escolha a fase disponível para continuar${state.pendingPhase % PHASES_PER_BIOME === 0 ? ' · confronto do cavalo-chefe' : ''}.`;
-  }
+  if (copy) copy.textContent = isBriarnPhase(state.pendingPhase)
+    ? `Fase ${state.pendingPhase}: escolha Briarn ou vá direto ao combate.`
+    : 'Escolha a fase disponível para continuar.';
 
-  const rows = state.routeMap.points.map((point, index) => {
-    const absolutePhase = start + index;
+  const cells = [];
+  for (let index = 0; index < PHASES_PER_BIOME; index++) {
+    const phase = start + index;
     const isBoss = index === PHASES_PER_BIOME - 1;
-    const isCompleted = state.completedPhases.includes(absolutePhase);
-    const isShop = isBriarnPhase(absolutePhase);
-    const shopVisited = state.shopVisitedPhases.includes(absolutePhase);
-    const shopUnlocked = isShop && canUnlockBriarn(absolutePhase) && !shopVisited;
-    const combatAvailable = absolutePhase === state.pendingPhase;
-    const isAvailable = isShop ? shopUnlocked : combatAvailable;
-    const isCleared = isCompleted || absolutePhase < state.pendingPhase || shopVisited;
+    const isShop = isBriarnPhase(phase);
+    const completed = state.completedPhases.includes(phase);
+    const visited = state.shopVisitedPhases.includes(phase);
+    const shopUnlocked = isShop && canUnlockBriarn(phase) && !visited;
+    const combatAvailable = phase === state.pendingPhase;
+    const cleared = completed || visited || phase < state.pendingPhase;
 
+    let node;
     if (isShop) {
-      const shopAction = shopUnlocked
-        ? `<button type="button" class="route-choice shop-choice" data-open-animal-shop aria-label="Visitar a loja de Briarn da fase ${absolutePhase}"><span>♞</span><small>Briarn</small></button>`
-        : `<span class="route-choice route-choice-disabled" aria-label="Loja bloqueada"><span>♞</span><small>Briarn</small></span>`;
-      const fightAction = combatAvailable
-        ? `<button type="button" class="route-choice fight-choice" data-map-start aria-label="Entrar no combate da fase ${absolutePhase}"><span>⚔</span><small>Combate</small></button>`
-        : `<span class="route-choice route-choice-disabled" aria-label="Combate bloqueado"><span>⚔</span><small>Combate</small></span>`;
-      return `<div class="map-row branch-row ${shopUnlocked ? 'available' : shopVisited ? 'visited' : ''}"><span class="map-phase-number">${absolutePhase}</span><div class="branch-options" aria-label="Bifurcação da fase ${absolutePhase}">${shopAction}${fightAction}</div></div>`;
+      const left = shopUnlocked
+        ? `<button class="campaign-choice campaign-shop" type="button" data-open-animal-shop><span class="campaign-choice-icon">♞</span><b>Briarn</b></button>`
+        : `<span class="campaign-choice campaign-disabled"><span class="campaign-choice-icon">♞</span><b>Briarn</b></span>`;
+      const right = combatAvailable
+        ? `<button class="campaign-choice campaign-fight" type="button" data-map-start><span class="campaign-choice-icon">⚔</span><b>Combate</b></button>`
+        : `<span class="campaign-choice campaign-disabled"><span class="campaign-choice-icon">⚔</span><b>Combate</b></span>`;
+      node = `<div class="campaign-branch">${left}${right}</div>`;
+    } else {
+      node = combatAvailable
+        ? `<button class="campaign-node campaign-node-active ${isBoss ? 'campaign-node-boss' : ''}" type="button" data-map-start aria-label="Entrar na fase ${phase}">${completed ? '✓' : isBoss ? '🐴' : '⚔'}</button>`
+        : `<span class="campaign-node ${cleared ? 'campaign-node-cleared' : ''} ${isBoss ? 'campaign-node-boss' : ''}" aria-label="Fase ${phase}">${completed ? '✓' : isBoss ? '🐴' : '•'}</span>`;
     }
 
-    const label = isCompleted ? '✓' : isBoss ? '🐴' : '⚔';
-    const status = isBoss ? 'Cavalo-chefe' : `Fase ${absolutePhase}`;
-    const action = combatAvailable
-      ? `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} available" data-map-start aria-label="Entrar na fase ${absolutePhase}">${label}</button>`
-      : `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''}" disabled aria-label="${status}${isCompleted ? ', concluída' : ''}">${label}</button>`;
-    return `<div class="map-row ${isCleared ? 'cleared-row' : ''} ${isAvailable ? 'available-row' : ''}"><span class="map-phase-number">${absolutePhase}</span>${action}<span class="map-row-label">${status}</span></div>`;
-  }).join('');
+    cells.push(`<section class="campaign-step ${isShop ? 'campaign-step-branch' : ''} ${combatAvailable || shopUnlocked ? 'campaign-step-active' : ''}"><div class="campaign-step-no">${String(phase).padStart(2, '0')}</div><div class="campaign-step-track"><span></span></div><div class="campaign-step-content">${node}<b>${isShop ? 'Bifurcação' : isBoss ? 'Cavalo-chefe' : `Fase ${phase}`}</b></div></section>`);
+  }
 
-  map.innerHTML = `<div class="map-canvas"><div class="map-trail" aria-label="Trilha de vinte fases">${rows}</div></div>`;
+  map.innerHTML = `<div class="campaign-list" aria-label="Fases da campanha">${cells.join('')}</div>`;
   return true;
 }
 function showBiomeMap() {
