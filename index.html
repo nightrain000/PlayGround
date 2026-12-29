@@ -128,20 +128,8 @@
 
         <section class="hand-section">
           <div class="hand-heading"><div><span class="tiny-label">SEU MENAGERIE DE BOLSO</span><h2>Escolha um companheiro <span id="hand-count">(3)</span></h2></div><div class="turn-hint" id="turn-hint"><span class="hint-dot"></span> Escolha uma carta e depois uma posição vazia</div></div>
-          <div class="hand-layout">
-            <aside class="hand-left-actions" aria-label="Moeda da vida e sacrifício">
-              <button class="life-hand-button" id="life-hand-button" type="button" aria-label="Moeda da vida"><span class="life-hand-icon">●</span><b>MOEDA DA VIDA</b></button>
-              <button class="sacrifice-button" id="sacrifice-button" type="button">Sacrificar <span>☠</span></button>
-              <button class="deck-button" id="deck-button" type="button">Meu baralho <span id="deck-count">0</span></button>
-            </aside>
-            <div class="hand-center">
-              <div class="hand-row" id="player-hand" aria-label="Cartas na sua mão"></div>
-
-            </div>
-            <aside class="hand-right-actions" aria-label="Encerrar turno">
-              <button class="end-turn" id="end-turn" type="button"><span>Encerrar<br>turno</span><b>→</b></button>
-            </aside>
-          </div>
+          <div class="hand-row" id="player-hand" aria-label="Cartas na sua mão"></div>
+          <div class="play-controls"><div class="deck-info"><span class="deck-symbol">▤</span><span><b id="deck-count">1</b> cartas na bolsa</span><span class="deck-separator">·</span><span>Mão máx. 3 · 1 carta por turno</span></div><div class="action-controls"><button class="deck-button" id="deck-button" type="button" aria-label="Ver baralho" title="Ver baralho">▤</button><button class="sacrifice-button" id="sacrifice-button" type="button">Sacrificar <span>☠</span></button><button class="end-turn" id="end-turn">Encerrar turno <span>→</span></button></div></div>
         </section>
       </section>
     </main>
@@ -150,19 +138,16 @@
   <dialog id="rules-dialog" class="rules-dialog">
     <button class="dialog-close" id="close-rules" aria-label="Fechar">×</button><span class="tiny-label">GUIA DE CAMPO</span><h2>Como jogar</h2>
     <div class="rule-list">
-      <p><b>1. Coloque animais.</b> Cada fase começa com um pássaro no campo e uma carta aleatória do baralho na mão. Sua mão comporta até 3 cartas; você pode jogar várias cartas por turno, mas jogar cartas e pegar moeda da vida são ações mutuamente exclusivas no turno.</p>
+      <p><b>1. Coloque animais.</b> Sua mão comporta até 3 cartas e você pode colocar apenas 1 carta por turno.</p>
       <p><b>2. Encerrar turno.</b> No início da fase, o inimigo coloca 1 carta na previsão e passa. No próximo turno, avança e ataca com a carta antiga enquanto coloca outra na previsão.</p>
       <p><b>3. Ganhe recursos.</b> Derrote uma criatura para ganhar 1 moeda da vida; atacar uma lane vazia concede 1 moeda dourada. Sacrifique uma criatura sua para receber 1 moeda da vida — sem pontos. Com 1 moeda vermelha, compre uma carta misteriosa, desde que tenha espaço na mão.</p>
       <p><b>4. Seja o último em pé.</b> Quando seu clã fica sem animais após encerrar seu turno, a disputa termina.</p>
     </div><button class="dialog-okay" id="okay-rules">Voltar à floresta</button>
   </dialog>
 
-  <dialog id="deck-dialog" class="rules-dialog" aria-labelledby="deck-title">
-    <button class="dialog-close" id="close-deck" aria-label="Fechar baralho" type="button">×</button>
-    <span class="tiny-label">SUAS CARTAS RESTANTES</span>
-    <h2 id="deck-title">Meu baralho</h2>
-    <div class="deck-list" id="deck-list"></div>
-    <button class="dialog-okay" id="close-deck-button" type="button">Voltar à floresta</button>
+  <dialog id="deck-dialog" class="deck-dialog">
+    <button class="dialog-close" id="close-deck" aria-label="Fechar">×</button><span class="tiny-label">SEU BARALHO</span><h2>Cartas disponíveis</h2>
+    <div class="deck-grid" id="deck-grid"></div>
   </dialog>
 
   <dialog id="animal-shop-dialog" class="animal-shop-dialog" aria-labelledby="animal-shop-title">
@@ -174,15 +159,6 @@
     </div>
     <div class="shop-currency"><span>Suas moedas de prata</span><b><i class="silver-coin">◆</i> <span id="shop-life-count">0</span></b></div>
     <div id="animal-shop-stock" class="animal-shop-stock" aria-live="polite"></div>
-  </dialog>
-
-  <dialog id="map-dialog" class="map-dialog" aria-labelledby="map-title">
-    <div class="map-scroll">
-      <span class="tiny-label">TRILHA DA CAMPANHA</span>
-      <h2 id="map-title">Planície</h2>
-      <p id="map-route-copy" class="map-route-copy">Fases 1–6</p>
-      <div id="biome-map" class="biome-map" aria-label="Mapa das fases"></div>
-    </div>
   </dialog>
 
   <dialog id="result-dialog" class="result-dialog" aria-labelledby="result-title">
