@@ -392,6 +392,7 @@ function render() {
   if ($('#coin-count')) $('#coin-count').textContent = state.coins;
   if ($('#silver-count')) $('#silver-count').textContent = state.silverCoins;
   if ($('#life-count')) $('#life-count').textContent = state.lifeCoins;
+  if ($('#hand-life-count')) $('#hand-life-count').textContent = state.lifeCoins;
   if ($('#enemy-coin-count')) $('#enemy-coin-count').textContent = state.enemyCoins;
   if ($('#enemy-silver-count')) $('#enemy-silver-count').textContent = state.enemySilverCoins;
   if ($('#enemy-life-count')) $('#enemy-life-count').textContent = state.enemyLifeCoins;
