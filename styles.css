@@ -36,14 +36,14 @@ button{font:inherit;color:inherit}button:focus-visible,[tabindex]:focus-visible{
 /* The hand remains available for placing and sacrificing beasts. */
 .hand-section{display:block}
 .hand-layout{min-height:150px;display:grid;grid-template-columns:118px minmax(0,1fr) 72px;align-items:center;gap:12px}
-.hand-left-actions{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.hand-left-actions .sacrifice-button{width:118px}
-.life-hand-button{width:118px;height:58px;display:grid;grid-template-columns:34px 1fr;grid-template-rows:30px 22px;align-items:center;border:1px solid #a65b4880;border-radius:6px;background:linear-gradient(145deg,#55352f,#302725);padding:4px 7px;color:#e8dfc8}.life-hand-icon{grid-row:1/3;width:28px;height:28px;display:grid;place-items:center;border:1px solid #b66a5b;border-radius:50%;background:#4b2925;color:#d98a78;font-size:18px}.life-hand-button b{align-self:end;font-size:7px;letter-spacing:.08em}
+.hand-left-actions{display:flex;flex-direction:column;align-items:center;gap:8px}.hand-left-actions .sacrifice-button{width:100px;height:46px;padding:0 7px;display:flex;align-items:center;justify-content:center;gap:5px}
+.life-hand-button{width:100px;height:68px;display:grid;grid-template-columns:30px 1fr;grid-template-rows:1fr;align-items:center;border:1px solid #a65b4880;border-radius:6px;background:linear-gradient(145deg,#55352f,#302725);padding:6px;color:#e8dfc8}.life-hand-icon{grid-row:1;width:26px;height:26px;display:grid;place-items:center;border:1px solid #b66a5b;border-radius:50%;background:#4b2925;color:#d98a78;font-size:16px}.life-hand-button b{align-self:center;text-align:center;font-size:7px;letter-spacing:.08em}.life-hand-button:disabled{filter:brightness(.48) saturate(.65);opacity:.72;cursor:not-allowed}
 .hand-center{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:14px}.hand-row{min-width:368px;max-width:368px;grid-template-columns:repeat(3,minmax(116px,116px));justify-content:center}
 .hand-right-actions{height:150px;display:flex;align-items:center}.hand-right-actions .end-turn{width:72px;height:150px;writing-mode:horizontal-tb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border-radius:5px;padding:8px 5px;background:linear-gradient(180deg,#d0ad62,#9b7a3e);color:#241f15;font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:9px}.hand-right-actions .end-turn b{font-size:22px}
 
 /* Keep the market and wallet reachable on compact screens. */
 @media(max-width:800px){
-  .hand-layout{grid-template-columns:96px minmax(0,1fr) 58px;gap:6px}.life-hand-button,.hand-left-actions .sacrifice-button{width:96px}.life-hand-button b{font-size:6px}.hand-row{min-width:0;max-width:none;grid-template-columns:repeat(3,minmax(82px,116px))}.hand-center{gap:6px}.hand-right-actions .end-turn{width:58px}.layout{display:flex;flex-direction:column}
+  .hand-layout{grid-template-columns:96px minmax(0,1fr) 58px;gap:6px}.life-hand-button,.hand-left-actions .sacrifice-button{width:84px}.life-hand-button b{font-size:5px}.hand-row{min-width:0;max-width:none;grid-template-columns:repeat(3,minmax(82px,116px))}.hand-center{gap:6px}.hand-right-actions .end-turn{width:58px}.layout{display:flex;flex-direction:column}
   .left-rail{display:block;order:3;margin-top:12px}
   .left-rail .intro-card{display:none}
   .left-rail .market-card{display:block;width:100%;margin:0}

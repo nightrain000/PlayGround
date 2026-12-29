@@ -21,7 +21,7 @@ const BIOMES = [
   'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
   'Montanhas de Gelo', 'Oceano', 'Profundo Oceano', 'Abismo'
 ];
-const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * BIOMES.length;
+const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * 9;
 const BRIARN_CARD_IDS = ['duck', 'goose', 'dove', 'rooster'];
 function makeBriarnPhaseOffsets() {
   const offsetsByBiome = Array.from({ length: BIOMES.length }, () => []);
@@ -564,15 +564,6 @@ function singWithRooster(lane) {
 }
 function placeSelected(lane) {
   if (state.busy || state.finished) return;
-  const turnLimit = 1;
-  if (state.playerPlaysThisTurn >= turnLimit) {
-    showToast('Limite deste turno: 1 carta.');
-    return;
-  }
-  if (state.playerLifeCoinTakenThisTurn) {
-    showToast('Você já pegou uma moeda da vida neste turno.');
-    return;
-  }
   if (state.sacrificing) {
     if (!state.player[lane]) { showToast('Selecione uma criatura no tabuleiro.'); return; }
     state.player[lane] = null;
@@ -580,6 +571,15 @@ function placeSelected(lane) {
     state.sacrificing = false;
     state.history.push('Você sacrificou uma criatura e ganhou 1 moeda da vida.');
     render();
+    return;
+  }
+  const turnLimit = 1;
+  if (state.playerPlaysThisTurn >= turnLimit) {
+    showToast('Limite deste turno: 1 carta.');
+    return;
+  }
+  if (state.playerLifeCoinTakenThisTurn) {
+    showToast('Você já pegou uma moeda da vida neste turno.');
     return;
   }
   if (state.player[lane]) { showToast('That lane is already occupied.'); return; }
@@ -811,6 +811,7 @@ async function combat(attackerSide) {
         const laneNode = $('#enemy-board').querySelector(`[data-lane="${index}"]`);
         laneNode?.insertAdjacentHTML('beforeend', '<span class="death-marker" aria-label="Derrotada">💀</span>');
       }
+      state.coins += 2;
       state.score = Math.min(SCORE_TO_WIN, state.score + 1);
       flashScoreGain('player');
     } else {
