@@ -351,7 +351,7 @@ function setupEncounter() {
   state.enemy = [null, null, null, null];
   state.enemyReserve = [null, null, null, null];
   state.player = [null, null, null, null];
-  state.player[0] = makeUnit('bird');
+  if (!state.hand.includes('bird')) state.hand.push('bird');
   state.playerPlaysThisTurn = 0;
   state.playerLifeCoinTakenThisTurn = false;
   state.score = 0;
