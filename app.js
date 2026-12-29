@@ -138,64 +138,44 @@ function renderBiomeMap() {
   const copy = $('#map-route-copy');
   if (!map || !state.pendingPhase) return false;
   const start = Math.floor((state.pendingPhase - 1) / PHASES_PER_BIOME) * PHASES_PER_BIOME + 1;
-  const pendingIndex = (state.pendingPhase - start);
   const biome = biomeForPhase(state.pendingPhase);
   if (title) title.textContent = `${biome} · fases ${start}–${start + PHASES_PER_BIOME - 1}`;
   if (copy) {
     copy.textContent = isBriarnPhase(state.pendingPhase)
-      ? `Bifurcação na fase ${state.pendingPhase}: escolha combate ou visite Briarn. Conclua a fase anterior para desbloquear ambas.`
-      : `Clique na fase ${state.pendingPhase} para entrar nela${state.pendingPhase % PHASES_PER_BIOME === 0 ? ' · confronto do cavalo-chefe' : ''}.`;
+      ? `Bifurcação na fase ${state.pendingPhase}: escolha Briarn à esquerda ou Combate à direita.`
+      : `Escolha a fase disponível para continuar${state.pendingPhase % PHASES_PER_BIOME === 0 ? ' · confronto do cavalo-chefe' : ''}.`;
   }
 
-  const paths = [];
-  for (let index = 0; index < PHASES_PER_BIOME - 1; index++) {
-    const from = state.routeMap.points[index];
-    const to = state.routeMap.points[index + 1];
-    const fromPhase = start + index;
-    const toPhase = start + index + 1;
-    const shopUnlocked = toPhase === state.nextShopPhase
-      && state.completedPhases.includes(toPhase - 1);
-    const segmentCompleted = shopUnlocked || (
-      state.completedPhases.includes(fromPhase)
-      && state.completedPhases.includes(toPhase)
-    );
-
-    if (isBriarnPhase(toPhase)) {
-      const branchBaseY = to.y - 22;
-      paths.push(`<path class="map-path branch-trunk ${segmentCompleted ? 'completed' : ''}" d="M ${from.x} ${from.y} L ${to.x} ${branchBaseY}" aria-hidden="true" />`);
-      paths.push(`<path class="map-path branch-left ${shopUnlocked ? 'completed' : ''}" d="M ${to.x} ${branchBaseY} L ${to.x - 112} ${to.y + 105}" aria-hidden="true" />`);
-      paths.push(`<path class="map-path branch-right ${segmentCompleted ? 'completed' : ''}" d="M ${to.x} ${branchBaseY} L ${to.x + 112} ${to.y + 105}" aria-hidden="true" />`);
-    } else if (!isBriarnPhase(fromPhase)) {
-      const d = `M ${from.x} ${from.y} L ${to.x} ${to.y}`;
-      paths.push(`<path class="map-path ${segmentCompleted ? 'completed' : ''}" d="${d}" aria-hidden="true" />`);
-    }
-  }
-  const dots = state.routeMap.points.map((point, index) => {
-    const isBoss = index === PHASES_PER_BIOME - 1;
+  const rows = state.routeMap.points.map((point, index) => {
     const absolutePhase = start + index;
+    const isBoss = index === PHASES_PER_BIOME - 1;
     const isCompleted = state.completedPhases.includes(absolutePhase);
     const isShop = isBriarnPhase(absolutePhase);
     const shopVisited = state.shopVisitedPhases.includes(absolutePhase);
     const shopUnlocked = isShop && canUnlockBriarn(absolutePhase) && !shopVisited;
-    const combatAvailable = absolutePhase === state.pendingPhase && (!isShop || shopUnlocked);
+    const combatAvailable = absolutePhase === state.pendingPhase;
     const isAvailable = isShop ? shopUnlocked : combatAvailable;
     const isCleared = isCompleted || absolutePhase < state.pendingPhase || shopVisited;
 
     if (isShop) {
-      const fightLabel = combatAvailable
-        ? `<button type="button" class="route-choice fight-choice" data-map-start aria-label="Entrar no combate da fase ${absolutePhase}">⚔<small>Combate</small></button>`
-        : `<span class="route-choice route-choice-disabled" aria-label="Combate bloqueado">⚔<small>Combate</small></span>`;
-      const shopLabel = shopUnlocked
-        ? `<button type="button" class="route-choice shop-choice" data-open-animal-shop aria-label="Visitar a loja de Briarn da fase ${absolutePhase}">♞<small>Briarn</small></button>`
-        : `<span class="route-choice route-choice-disabled" aria-label="Loja bloqueada">♞<small>Briarn</small></span>`;
-      return `<div class="branch-node ${shopUnlocked ? 'available' : shopVisited ? 'visited' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 10}%" aria-label="Bifurcação de Briarn da fase ${absolutePhase}"><span class="branch-node-seal">${shopVisited ? '✓' : '◆'}</span><div class="branch-path branch-left-path">${shopLabel}</div><div class="branch-path branch-right-path">${fightLabel}</div></div>`;
+      const shopAction = shopUnlocked
+        ? `<button type="button" class="route-choice shop-choice" data-open-animal-shop aria-label="Visitar a loja de Briarn da fase ${absolutePhase}"><span>♞</span><small>Briarn</small></button>`
+        : `<span class="route-choice route-choice-disabled" aria-label="Loja bloqueada"><span>♞</span><small>Briarn</small></span>`;
+      const fightAction = combatAvailable
+        ? `<button type="button" class="route-choice fight-choice" data-map-start aria-label="Entrar no combate da fase ${absolutePhase}"><span>⚔</span><small>Combate</small></button>`
+        : `<span class="route-choice route-choice-disabled" aria-label="Combate bloqueado"><span>⚔</span><small>Combate</small></span>`;
+      return `<div class="map-row branch-row ${shopUnlocked ? 'available' : shopVisited ? 'visited' : ''}"><span class="map-phase-number">${absolutePhase}</span><div class="branch-options" aria-label="Bifurcação da fase ${absolutePhase}">${shopAction}${fightAction}</div></div>`;
     }
 
-    const label = isBoss ? '🐴' : '⚔';
-    return `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''} ${combatAvailable ? 'available' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 10}%" ${combatAvailable ? 'data-map-start aria-label="Entrar na fase ' + absolutePhase + '"' : 'disabled aria-label="Fase ' + absolutePhase + (isBoss ? ', cavalo-chefe' : '') + (isCompleted ? ', concluída' : '') + '"'}>${isCompleted ? '✓' : label}</button>`;
+    const label = isCompleted ? '✓' : isBoss ? '🐴' : '⚔';
+    const status = isBoss ? 'Cavalo-chefe' : `Fase ${absolutePhase}`;
+    const action = combatAvailable
+      ? `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} available" data-map-start aria-label="Entrar na fase ${absolutePhase}">${label}</button>`
+      : `<button type="button" class="map-dot ${isBoss ? 'boss-dot' : ''} ${isCleared ? 'cleared' : ''} ${isCompleted ? 'completed-phase' : ''}" disabled aria-label="${status}${isCompleted ? ', concluída' : ''}">${label}</button>`;
+    return `<div class="map-row ${isCleared ? 'cleared-row' : ''} ${isAvailable ? 'available-row' : ''}"><span class="map-phase-number">${absolutePhase}</span>${action}<span class="map-row-label">${status}</span></div>`;
   }).join('');
-  void pendingIndex;
-  map.innerHTML = `<div class="map-canvas"><svg class="map-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" aria-label="Trilha vertical com vinte fases">${paths.join('')}</svg>${dots}</div>`;
+
+  map.innerHTML = `<div class="map-canvas"><div class="map-trail" aria-label="Trilha de vinte fases">${rows}</div></div>`;
   return true;
 }
 function showBiomeMap() {
