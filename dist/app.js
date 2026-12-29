@@ -21,7 +21,7 @@ const BIOMES = [
   'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
   'Montanhas de Gelo', 'Oceano', 'Profundo Oceano', 'Abismo'
 ];
-const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * 9;
+const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * BIOMES.length;
 const BRIARN_CARD_IDS = ['duck', 'goose', 'dove', 'rooster'];
 function makeBriarnPhaseOffsets() {
   const offsetsByBiome = Array.from({ length: BIOMES.length }, () => []);
@@ -163,8 +163,8 @@ function renderBiomeMap() {
     if (isBriarnPhase(toPhase)) {
       const branchBaseY = to.y - 22;
       paths.push(`<path class="map-path branch-trunk ${segmentCompleted ? 'completed' : ''}" d="M ${from.x} ${from.y} L ${to.x} ${branchBaseY}" aria-hidden="true" />`);
-      paths.push(`<path class="map-path branch-left ${shopUnlocked ? 'completed' : ''}" d="M ${to.x} ${branchBaseY} L ${to.x - 150} ${to.y + 105}" aria-hidden="true" />`);
-      paths.push(`<path class="map-path branch-right ${segmentCompleted ? 'completed' : ''}" d="M ${to.x} ${branchBaseY} L ${to.x + 150} ${to.y + 105}" aria-hidden="true" />`);
+      paths.push(`<path class="map-path branch-left ${shopUnlocked ? 'completed' : ''}" d="M ${to.x} ${branchBaseY} L ${to.x - 112} ${to.y + 105}" aria-hidden="true" />`);
+      paths.push(`<path class="map-path branch-right ${segmentCompleted ? 'completed' : ''}" d="M ${to.x} ${branchBaseY} L ${to.x + 112} ${to.y + 105}" aria-hidden="true" />`);
     } else if (!isBriarnPhase(fromPhase)) {
       const d = `M ${from.x} ${from.y} L ${to.x} ${to.y}`;
       paths.push(`<path class="map-path ${segmentCompleted ? 'completed' : ''}" d="${d}" aria-hidden="true" />`);
