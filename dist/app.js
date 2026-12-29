@@ -21,7 +21,7 @@ const BIOMES = [
   'Planície', 'Floresta', 'Pântano', 'Deserto', 'Floresta de Pinheiro',
   'Montanhas de Gelo', 'Oceano', 'Profundo Oceano', 'Abismo'
 ];
-const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * 9;
+const CAMPAIGN_END_PHASE = PHASES_PER_BIOME * BIOMES.length;
 const BRIARN_CARD_IDS = ['duck', 'goose', 'dove', 'rooster'];
 function makeBriarnPhaseOffsets() {
   const offsetsByBiome = Array.from({ length: BIOMES.length }, () => []);
@@ -207,7 +207,7 @@ function showBiomeMap() {
 function newGame() {
   const briarnOffsetsByBiome = makeBriarnPhaseOffsets();
   state = {
-    round: 1, phase: 1, playerPlaysThisTurn: 0, coins: 0, silverCoins: 0, lifeCoins: 0, enemyCoins: 0, enemySilverCoins: 0, enemyLifeCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: true, transitioning: true, finished: false,
+    round: 1, phase: 1, playerPlaysThisTurn: 0, playerLifeCoinTakenThisTurn: false, coins: 0, silverCoins: 0, lifeCoins: 0, enemyCoins: 0, enemySilverCoins: 0, enemyLifeCoins: 0, score: 0, enemyScore: 0, selected: null, sacrificing: false, busy: true, transitioning: true, finished: false,
     completedPhases: [], pendingPhase: 1, nextShopPhase: null, briarnPhases: new Set(), briarnOffsetsByBiome, shopVisitedPhases: [], randomShopsEnabled: true, routeMap: makeRouteMap(briarnOffsetsByBiome), routeIndex: 0,
     player: [null, null, null, null],
     enemy: [null, null, null, null],
@@ -267,7 +267,7 @@ function renderHand() {
   hand.innerHTML = state.hand.map((id, index) => {
     const card = byId[id];
     const turnLimit = 1;
-    const cannotPlay = state.busy || state.finished || state.playerPlaysThisTurn >= turnLimit;
+    const cannotPlay = state.busy || state.finished || state.playerPlaysThisTurn >= turnLimit || state.playerLifeCoinTakenThisTurn;
     return `<button class="hand-card ${state.selected===index?'selected':''} ${cannotPlay?'unavailable':''}" data-hand="${index}" style="--glow:${card.glow}" aria-label="${card.name}, ${card.atk} attack, ${card.hp} life, ${card.ability}${state.selected===index?', selected':''}${cannotPlay?', indisponível neste turno':''}" ${cannotPlay?'disabled':''}>
       <span class="card-halo"></span><span class="card-combat-stats"><span class="stat-heart" aria-label="Vida">♥ ${card.hp}</span><span class="attack-direction" aria-label="Ataque para frente">↑</span><span class="stat-claw" aria-label="Ataque">⚔ ${card.atk}</span></span><span class="card-art">${card.emoji}</span>
       <span class="card-info"><span class="card-name">${card.name}</span><span class="card-ability">${card.ability}</span></span>
@@ -280,9 +280,7 @@ function renderHand() {
     render();
   }));
   const handCount = $('#hand-count');
-  const deckCount = $('#deck-count');
   if (handCount) handCount.textContent = `(${state.hand.length})`;
-  if (deckCount) deckCount.textContent = state.deck.length;
 }
 function renderMarket() {
   const market = $('#market-items');
@@ -322,7 +320,6 @@ function buyAnimal(cardId, offerIndex) {
   state.silverCoins -= card.silverValue;
   state.playerDeckList.push(cardId);
   state.history.push(`Briarn vendeu ${card.name} a você por ${card.silverValue} moedas de prata. A cópia foi adicionada ao baralho.`);
-  renderDeckDialog();
   render();
   renderAnimalShop();
 }
@@ -356,6 +353,7 @@ function setupEncounter() {
   state.enemyReserve = [null, null, null, null];
   state.player = [null, null, null, null];
   state.playerPlaysThisTurn = 0;
+  state.playerLifeCoinTakenThisTurn = false;
   state.score = 0;
   state.enemyScore = 0;
   state.round = 1;
@@ -392,7 +390,10 @@ function render() {
   if ($('#coin-count')) $('#coin-count').textContent = state.coins;
   if ($('#silver-count')) $('#silver-count').textContent = state.silverCoins;
   if ($('#life-count')) $('#life-count').textContent = state.lifeCoins;
-  if ($('#hand-life-count')) $('#hand-life-count').textContent = state.lifeCoins;
+  const lifeHandButton = $('#life-hand-button');
+  if (lifeHandButton) {
+    lifeHandButton.disabled = state.busy || state.finished || state.playerPlaysThisTurn >= 1 || state.playerLifeCoinTakenThisTurn;
+  }
   if ($('#enemy-coin-count')) $('#enemy-coin-count').textContent = state.enemyCoins;
   if ($('#enemy-silver-count')) $('#enemy-silver-count').textContent = state.enemySilverCoins;
   if ($('#enemy-life-count')) $('#enemy-life-count').textContent = state.enemyLifeCoins;
@@ -568,6 +569,10 @@ function placeSelected(lane) {
     showToast('Limite deste turno: 1 carta.');
     return;
   }
+  if (state.playerLifeCoinTakenThisTurn) {
+    showToast('Você já pegou uma moeda da vida neste turno.');
+    return;
+  }
   if (state.sacrificing) {
     if (!state.player[lane]) { showToast('Selecione uma criatura no tabuleiro.'); return; }
     state.player[lane] = null;
@@ -594,7 +599,6 @@ function purchase() {
   state.hand.push(purchasedId);
   state.market = shuffled(PLAYER_CARD_IDS)[0];
   state.history.push(`Você comprou uma carta misteriosa: ${purchased.name} entrou na sua mão e no baralho.`);
-  renderDeckDialog();
   render();
 }
 function draw(player) {
@@ -807,7 +811,6 @@ async function combat(attackerSide) {
         const laneNode = $('#enemy-board').querySelector(`[data-lane="${index}"]`);
         laneNode?.insertAdjacentHTML('beforeend', '<span class="death-marker" aria-label="Derrotada">💀</span>');
       }
-      state.lifeCoins++;
       state.score = Math.min(SCORE_TO_WIN, state.score + 1);
       flashScoreGain('player');
     } else {
@@ -997,6 +1000,7 @@ async function endShift() {
 
     state.round++;
     state.playerPlaysThisTurn = 0;
+    state.playerLifeCoinTakenThisTurn = false;
     drawEnemyAfterRound();
     maybeEnemyPurchase();
   } catch (error) {
@@ -1045,34 +1049,20 @@ $('#animal-shop-dialog')?.addEventListener('click', (event) => {
   if (event.target === $('#animal-shop-dialog') && !visitNextShop()) $('#animal-shop-dialog')?.close();
 });
 $('#end-turn')?.addEventListener('click',endShift);
+$('#life-hand-button')?.addEventListener('click',()=>{
+  if (state.busy || state.finished || state.playerPlaysThisTurn >= 1 || state.playerLifeCoinTakenThisTurn) return;
+  state.lifeCoins++;
+  state.playerLifeCoinTakenThisTurn = true;
+  state.selected = null;
+  state.history.push('Você pegou 1 moeda da vida neste turno.');
+  render();
+});
 $('#sacrifice-button')?.addEventListener('click',()=>{
   if (state.busy || state.finished) return;
   state.sacrificing = !state.sacrificing;
   if (state.sacrificing) state.selected = null;
   render();
 });
-function renderDeckDialog() {
-  const grouped = {};
-  state.playerDeckList.forEach((id) => { grouped[id] = (grouped[id] || 0) + 1; });
-
-  const deckGrid = $('#deck-grid');
-  if (!deckGrid) return;
-  deckGrid.innerHTML = CARDS
-    .filter((card) => PLAYER_CARD_IDS.includes(card.id) || grouped[card.id])
-    .map((card) => {
-      const quantity = grouped[card.id] || 0;
-      return `<article class="deck-card" style="--glow:${card.glow}">
-        <span class="deck-card-art">${card.emoji}</span>
-        <b>${card.name}</b>
-        <small>⚔ ${card.atk} · ♥ ${card.hp}</small>
-        <span class="deck-quantity">×${quantity}</span>
-      </article>`;
-    }).join('');
-}
-
-$('#deck-button')?.addEventListener('click',()=>{ renderDeckDialog(); $('#deck-dialog')?.showModal(); });
-$('#close-deck')?.addEventListener('click',()=>$('#deck-dialog')?.close());
-$('#deck-dialog')?.addEventListener('click',(event)=>{ if(event.target===$('#deck-dialog')) $('#deck-dialog').close(); });
 $('#new-game')?.addEventListener('click',newGame);
 $('#rules-button')?.addEventListener('click',()=>$('#rules-dialog')?.showModal());
 $('#close-rules')?.addEventListener('click',()=>$('#rules-dialog')?.close());
