@@ -144,7 +144,7 @@ function newGame() {
     playerDeckList: [...INITIAL_PLAYER_DECK], deck: shuffled(INITIAL_PLAYER_DECK),
     enemyHand: [],
     enemyDeck: [] ,
-    market: shuffled(PLAYER_CARD_IDS)[0], animalShopStock: null, log: ['DEBUG: partida iniciada diretamente na fase 1.'], history: [], expanded: false
+    market: shuffled(PLAYER_CARD_IDS)[0], animalShopStock: null, log: ['The lanterns are lit. Choose the first beast to join your side.'], history: [], expanded: false
   };
   while (state.hand.length < 3 && state.deck.length) state.hand.push(state.deck.pop());
   setupEncounter();
