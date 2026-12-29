@@ -159,8 +159,16 @@ function renderBiomeMap() {
       state.completedPhases.includes(fromPhase)
       && state.completedPhases.includes(toPhase)
     );
-    const d = `M ${from.x} ${from.y} L ${to.x} ${to.y}`;
-    paths.push(`<path class="map-path ${segmentCompleted ? 'completed' : ''}" d="${d}" aria-hidden="true" />`);
+
+    if (isBriarnPhase(toPhase)) {
+      const branchBaseY = to.y - 22;
+      paths.push(`<path class="map-path branch-trunk ${segmentCompleted ? 'completed' : ''}" d="M ${from.x} ${from.y} L ${to.x} ${branchBaseY}" aria-hidden="true" />`);
+      paths.push(`<path class="map-path branch-left ${shopUnlocked ? 'completed' : ''}" d="M ${to.x} ${branchBaseY} L ${to.x - 150} ${to.y + 105}" aria-hidden="true" />`);
+      paths.push(`<path class="map-path branch-right ${segmentCompleted ? 'completed' : ''}" d="M ${to.x} ${branchBaseY} L ${to.x + 150} ${to.y + 105}" aria-hidden="true" />`);
+    } else if (!isBriarnPhase(fromPhase)) {
+      const d = `M ${from.x} ${from.y} L ${to.x} ${to.y}`;
+      paths.push(`<path class="map-path ${segmentCompleted ? 'completed' : ''}" d="${d}" aria-hidden="true" />`);
+    }
   }
   const dots = state.routeMap.points.map((point, index) => {
     const isBoss = index === PHASES_PER_BIOME - 1;
@@ -176,11 +184,11 @@ function renderBiomeMap() {
     if (isShop) {
       const fightLabel = combatAvailable
         ? `<button type="button" class="route-choice fight-choice" data-map-start aria-label="Entrar no combate da fase ${absolutePhase}">⚔<small>Combate</small></button>`
-        : '';
+        : `<span class="route-choice route-choice-disabled" aria-label="Combate bloqueado">⚔<small>Combate</small></span>`;
       const shopLabel = shopUnlocked
         ? `<button type="button" class="route-choice shop-choice" data-open-animal-shop aria-label="Visitar a loja de Briarn da fase ${absolutePhase}">♞<small>Briarn</small></button>`
-        : '';
-      return `<div class="map-dot branch-dot ${shopUnlocked ? 'available' : shopVisited ? 'visited' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" aria-label="Bifurcação de Briarn da fase ${absolutePhase}"><span class="branch-seal">${shopVisited ? '✓' : '♞'}</span>${fightLabel}${shopLabel}</div>`;
+        : `<span class="route-choice route-choice-disabled" aria-label="Loja bloqueada">♞<small>Briarn</small></span>`;
+      return `<div class="branch-node ${shopUnlocked ? 'available' : shopVisited ? 'visited' : ''}" style="--map-x:${point.x / 10}%;--map-y:${point.y / 1000 * 100}%" aria-label="Bifurcação de Briarn da fase ${absolutePhase}"><span class="branch-node-seal">${shopVisited ? '✓' : '◆'}</span><div class="branch-path branch-left-path">${shopLabel}</div><div class="branch-path branch-right-path">${fightLabel}</div></div>`;
     }
 
     const label = isBoss ? '🐴' : '⚔';
