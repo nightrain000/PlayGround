@@ -73,8 +73,8 @@ button{font:inherit;color:inherit}button:focus-visible,[tabindex]:focus-visible{
 .map-scroll .tiny-label{color:#765d36}
 .map-scroll h2{margin:5px 0 2px;font:600 34px/.95 var(--serif);color:#392d1e}
 .map-route-copy{margin:7px 0 0;color:#6b5636;font:italic 16px var(--serif);text-align:center}
-.biome-map{position:relative;width:100%;height:clamp(300px,calc(100vh - 360px),520px);min-height:300px;margin:10px auto 0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#98774666 transparent;scrollbar-width:thin;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 9%,#000 91%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 9%,#000 91%,transparent 100%)}
-.map-canvas{position:relative;width:100%;height:760px}
+.biome-map{position:relative;width:100%;height:clamp(360px,calc(100vh - 300px),520px);min-height:360px;margin:10px auto 0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#98774666 transparent;scrollbar-width:thin}
+.map-canvas{position:relative;width:100%;height:760px;min-width:280px}
 .map-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .map-path{fill:none;stroke:#9b8052;stroke-width:8;stroke-linecap:round;opacity:.58;transition:stroke .2s,opacity .2s,stroke-width .2s}
 .map-path.completed{stroke:#58704e;opacity:.88}
