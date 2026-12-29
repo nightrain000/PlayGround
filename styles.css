@@ -36,6 +36,26 @@ button{font:inherit;color:inherit}button:focus-visible,[tabindex]:focus-visible{
 /* The hand remains available for placing and sacrificing beasts. */
 .hand-section{display:block}
 
+/* Compact battle while keeping the life-purse and market exchange visible. */
+@media(max-width:800px){
+  .topbar{height:58px}
+  .layout{gap:8px}
+  .matchbar{height:68px}
+  .enemy-identity,.you-identity{height:64px}
+  .identity-details{height:26px!important}
+  .identity-bottom-row{height:26px!important;gap:3px}
+  .identity-bottom-row .coin-purse{height:24px;padding:0 5px;font-size:10px}
+  .identity-bottom-row .score-purse{height:24px;min-width:48px;padding:0 4px}
+  .battlefield{padding:7px 6px}
+  .board-divider{height:10px}
+  .lane{height:92px}
+  .enemy-reserve-lanes{margin-bottom:6px}.enemy-lanes{margin-top:6px}.player-lanes{margin-bottom:6px}
+  .hand-section{margin-top:7px}.hand-heading{height:34px}.hand-row{min-height:112px}
+  .play-controls{height:44px}.sacrifice-button,.end-turn{height:32px}
+  .left-rail{margin-top:8px}
+  .market-card{padding:9px 10px}.market-note{display:none}.market-items{margin-top:7px}.market-item{padding:5px}.market-art{height:42px}.exchange-btn{height:28px;margin-top:5px}
+}
+
 /* Keep the market and wallet reachable on compact screens. */
 @media(max-width:800px){
   .layout{display:flex;flex-direction:column}
