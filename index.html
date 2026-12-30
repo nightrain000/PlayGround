@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#11100e" />
+  <title>O Baralho Maldito</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Crimson+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="grain"></div><div class="embers" aria-hidden="true"></div>
+  <main id="app" class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="O Baralho Maldito">
+        <span class="brand-mark">✦</span><span><b>O BARALHO</b><small>M A L D I T O</small></span>
+      </a>
+      <div class="top-status"><span class="chapter-label">CABANA DAS CINZAS</span><span class="status-dot"></span><span id="status-text">O pacto aguarda</span></div>
+      <button class="icon-button" id="sound-toggle" aria-label="Som">♫</button>
+    </header>
+
+    <section id="screen" class="screen"></section>
+
+    <footer class="footer"><span>UMA HISTÓRIA ESCRITA EM SANGUE E TINTA</span><span>◆ &nbsp; O SILÊNCIO TAMBÉM JOGA &nbsp; ◆</span></footer>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="game.js"></script>
+</body>
+</html>
