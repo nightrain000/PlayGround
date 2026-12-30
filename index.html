@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>INSCRYPTED 2D</title>
+  <style>
+    :root { --ink:#d9c7a2; --amber:#c89550; --blood:#8f2924; --panel:#171713; }
+    * { box-sizing:border-box; }
+    html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#090909; color:var(--ink); font-family:Georgia,"Times New Roman",serif; }
+    body { background:radial-gradient(circle at 50% 20%, #29251d 0, #11110f 45%, #070707 100%); }
+    #game { position:relative; width:100vw; height:100vh; display:flex; align-items:center; justify-content:center; }
+    canvas { image-rendering:auto; max-width:100vw; max-height:100vh; aspect-ratio:16/9; box-shadow:0 0 50px #000; }
+    #hud { position:absolute; top:2%; left:50%; transform:translateX(-50%); width:min(94vw,1280px); height:15%; pointer-events:none; display:flex; justify-content:space-between; }
+    .side { width:31%; padding:10px 14px; background:linear-gradient(90deg,rgba(10,10,9,.92),rgba(24,23,19,.78)); border:1px solid #4d4638; clip-path:polygon(0 0,93% 0,100% 50%,93% 100%,0 100%); }
+    .side.enemy { text-align:right; clip-path:polygon(7% 0,100% 0,100% 100%,7% 100%,0 50%); background:linear-gradient(270deg,rgba(10,10,9,.92),rgba(24,23,19,.78)); }
+    .name { font-size:clamp(11px,1.7vh,20px); letter-spacing:.12em; text-transform:uppercase; }
+    .bar { margin-top:8px; height:18%; min-height:8px; background:#050505; border:1px solid #665b45; }
+    .fill { height:100%; background:linear-gradient(90deg,#9a5b37,#d2a45c); transition:width .25s; }
+    .enemy .fill { margin-left:auto; background:linear-gradient(270deg,#8e2b27,#c46b45); }
+    #round { position:absolute; left:50%; top:1%; transform:translateX(-50%); font-size:clamp(10px,1.5vh,16px); color:#a99a7c; letter-spacing:.18em; }
+    #cards { position:absolute; bottom:2.5%; left:50%; transform:translateX(-50%); height:23%; display:flex; gap:clamp(5px,1vw,16px); align-items:flex-end; }
+    .card { position:relative; width:clamp(72px,8.2vw,118px); aspect-ratio:.72; border:3px solid #201e18; background:#c9ba96; box-shadow:0 5px 14px #000; cursor:pointer; clip-path:polygon(6% 0,94% 0,100% 7%,100% 93%,94% 100%,6% 100%,0 93%,0 7%); transition:transform .12s, filter .12s; }
+    .card:hover { transform:translateY(-10px); filter:brightness(1.12); }
+    .card.selected { transform:translateY(-18px); box-shadow:0 0 20px #d2a45c; }
+    .card .cost { position:absolute; left:-5%; top:-7%; width:32%; aspect-ratio:1; border-radius:50%; display:grid; place-items:center; background:#202a49; border:2px solid #b4b8c8; color:white; font-weight:bold; font-size:clamp(13px,2vh,24px); }
+    .card .power { position:absolute; right:-5%; bottom:-7%; width:34%; aspect-ratio:1; border-radius:50%; display:grid; place-items:center; background:#4f1713; border:2px solid #b98e64; color:#f1d2a1; font-weight:bold; font-size:clamp(13px,2vh,24px); }
+    .card .art { height:64%; margin:8%; border:2px solid #504735; background-size:cover; background-position:center; filter:sepia(.25); }
+    .card .title { height:26%; text-align:center; color:#201e18; font-size:clamp(8px,1.2vw,13px); font-weight:bold; text-transform:uppercase; padding:3px 2px; }
+    #lanes { position:absolute; top:24%; left:50%; transform:translateX(-50%); width:min(68vw,760px); height:50%; display:grid; grid-template-columns:repeat(4,1fr); gap:12px; align-content:start; }
+    .lane { height:44%; border:1px solid rgba(164,145,107,.25); background:rgba(8,8,7,.32); position:relative; }
+    .lane.active { border-color:#c89550; background:rgba(142,101,54,.12); }
+    #toast { position:absolute; top:18%; left:50%; transform:translateX(-50%); text-align:center; opacity:0; transition:opacity .25s; font-size:clamp(13px,2vh,22px); letter-spacing:.1em; text-shadow:0 2px 6px #000; }
+    #toast.show { opacity:1; }
+    #end { display:none; position:absolute; inset:0; z-index:5; background:rgba(5,5,4,.82); align-items:center; justify-content:center; flex-direction:column; text-align:center; }
+    #end.show { display:flex; }
+    #end h1 { font-size:clamp(36px,8vw,84px); margin:0 0 10px; letter-spacing:.12em; }
+    #end button { border:1px solid #9a8057; background:#201e18; color:#d9c7a2; padding:12px 28px; font:18px Georgia; cursor:pointer; }
+  </style>
+</head>
+<body>
+<div id="game">
+  <canvas id="c" width="1280" height="720"></canvas>
+  <div id="hud">
+    <div class="side"><div class="name">Leshy · The Long-Awaited</div><div class="bar"><div id="pHealth" class="fill" style="width:100%"></div></div></div>
+    <div id="round">TURN 1 · PLAYER</div>
+    <div class="side enemy"><div class="name">The Painted Fool</div><div class="bar"><div id="eHealth" class="fill" style="width:100%"></div></div></div>
+  </div>
+  <div id="lanes"></div>
+  <div id="toast"></div>
+  <div id="cards"></div>
+  <div id="end"><h1 id="endTitle">VICTORY</h1><button id="again">PLAY AGAIN</button></div>
+</div>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const laneEl=document.getElementById('lanes'),cardsEl=document.getElementById('cards'),toast=document.getElementById('toast');
+let state,selected=null;
+const art=[
+ ['#7a7648','#6f4d2f','🦌'],['#5a6542','#332b20','🐺'],['#5d4c38','#251d17','🦉'],['#72806a','#3d3024','🪲'],['#4f5f72','#26303a','🦊'],['#875841','#38271d','🐗']
+];
+function card(name,cost,power,artIndex){return {name,cost,power:power,maxPower:power,art:artIndex,slot:null,used:false};}
+function reset(){
+ state={pHealth:20,eHealth:20,turn:1,player:true,pslots:[null,null,null,null],eslots:[null,null,null,null],hand:[card('Stoat',1,1,1),card('Elk',2,2,0),card('Moth',1,1,2),card('Beetle',2,3,3),card('Adder',2,2,5)],deck:0,energy:3};
+ selected=null;laneEl.innerHTML='';cardsEl.innerHTML='';
+ for(let i=0;i<4;i++){let d=document.createElement('div');d.className='lane';d.dataset.i=i;d.onclick=()=>playSelected(i);laneEl.appendChild(d)}
+ update();
+ document.getElementById('end').classList.remove('show');
+}
+function update(){
+ cardsEl.innerHTML='';
+ state.hand.forEach((c,i)=>{let el=document.createElement('div');el.className='card'+(selected===i?' selected':'');el.innerHTML=`<div class="cost">${c.cost}</div><div class="art" style="background:radial-gradient(circle,#8c8062,#2d2b22);display:grid;place-items:center;font-size:38px">${art[c.art][2]}</div><div class="title">${c.name}</div><div class="power">${c.power}</div>`;
+ el.onclick=()=>{if(!state.player)return;if(state.energy<c.cost){notice('NOT ENOUGH BLOOD');return}selected=selected===i?null:i;update()};cardsEl.appendChild(el)});
+ document.getElementById('pHealth').style.width=(state.pHealth/20*100)+'%';document.getElementById('eHealth').style.width=(state.eHealth/20*100)+'%';
+ document.getElementById('round').textContent=`TURN ${state.turn} · ${state.player?'PLAYER':'ENEMY'}`;
+ laneEl.querySelectorAll('.lane').forEach((l,i)=>{l.innerHTML='';l.className='lane'+(selected!==null?' active':''); if(state.pslots[i])l.innerHTML=`<div class="boardcard p" style="left:50%;top:50%" data-i="${i}"><span>${art[state.pslots[i].art][2]}</span><b>${state.pslots[i].power}</b></div>`; if(state.eslots[i])l.innerHTML+=`<div class="boardcard e" style="left:50%;top:50%"><span>${art[state.eslots[i].art][2]}</span><b>${state.eslots[i].power}</b></div>`});
+}
+function playSelected(i){if(selected===null)return;let c=state.hand[selected];if(state.pslots[i]){notice('LANE OCCUPIED');return}if(state.energy<c.cost)return;state.energy-=c.cost;state.pslots[i]=c;c.slot=i;state.hand.splice(selected,1);selected=null;update();drawBattle();}
+function notice(t){toast.textContent=t;toast.classList.add('show');clearTimeout(notice.t);notice.t=setTimeout(()=>toast.classList.remove('show'),1000)}
+function enemyTurn(){state.player=false;selected=null;update();notice('OPPONENT MOVES');setTimeout(()=>{
+ for(let i=0;i<4;i++)if(!state.eslots[i]&&Math.random()<.7){let types=['Rat','Snake','Mantis','Hound','Spider','Stag'];let n=Math.floor(Math.random()*types.length);state.eslots[i]=card(types[n],1,Math.floor(Math.random()*2)+1,n%6)}
+ update();setTimeout(battle,500)},700)}
+function battle(){
+ for(let i=0;i<4;i++){let p=state.pslots[i],e=state.eslots[i];if(p&&e){e.power-=p.power;p.power-=e.power;if(e.power<=0)state.eslots[i]=null;if(p.power<=0)state.pslots[i]=null}else if(p&&!e){state.eHealth-=p.power}else if(e&&!p){state.pHealth-=e.power}}
+ update();drawBattle();
+ if(state.pHealth<=0||state.eHealth<=0){end(state.eHealth<=0);return}
+ state.turn++;state.player=true;state.energy=Math.min(3+Math.floor((state.turn-1)/2),6);
+ while(state.hand.length<4){let n=Math.floor(Math.random()*6);state.hand.push(card(['Stoat','Elk','Moth','Beetle','Adder','Boar'][n],1+Math.floor(Math.random()*2),1+Math.floor(Math.random()*3),n))}
+ update();notice('YOUR TURN')
+}
+function drawBattle(){}
+function end(win){document.getElementById('endTitle').textContent=win?'VICTORY':'DEFEAT';document.getElementById('end').classList.add('show')}
+laneEl.addEventListener('contextmenu',e=>e.preventMenu);
+document.getElementById('again').onclick=reset;
+setInterval(()=>{if(state.player&&state.turn>0){}},1000);
+function draw(){ctx.clearRect(0,0,1280,720);let g=ctx.createRadialGradient(640,300,30,640,300,700);g.addColorStop(0,'#343026');g.addColorStop(.55,'#171713');g.addColorStop(1,'#080807');ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);
+ ctx.globalAlpha=.12;ctx.fillStyle='#b9a87a';for(let i=0;i<35;i++){let x=(i*193)%1280,y=(i*i*37)%720;ctx.fillRect(x,y,1+((i*5)%3),1)}ctx.globalAlpha=1;
+ ctx.strokeStyle='#514939';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(260,360);ctx.lineTo(1020,360);ctx.moveTo(640,210);ctx.lineTo(640,530);ctx.stroke();
+ requestAnimationFrame(draw)}
+const raf=()=>{draw();requestAnimationFrame(raf)};raf();
+const style=document.createElement('style');style.textContent=`.boardcard{position:absolute;width:82px;height:105px;transform:translate(-50%,-50%);background:#bdb08d;border:3px solid #25231d;box-shadow:0 5px 12px #000;text-align:center;color:#1c1b17}.boardcard span{display:grid;height:72px;align-items:center;font-size:40px;background:#77725d}.boardcard b{position:absolute;right:-7px;bottom:-8px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#7d2521;color:white}.boardcard.e{filter:hue-rotate(140deg) saturate(.8)}`;document.head.appendChild(style);
+// End battle automatically after attacks when the player presses button
+setTimeout(()=>{laneEl.ondblclick=()=>{if(state.player)enemyTurn()}},50);
+// Add visible end-turn control
+const endBtn=document.createElement('button');endBtn.textContent='END TURN';endBtn.style.cssText='position:absolute;right:3%;top:17%;z-index:4;border:1px solid #765f40;background:#171713;color:#d9c7a2;padding:10px 14px;font:14px Georgia;cursor:pointer';endBtn.onclick=()=>{if(state.player)enemyTurn()};document.getElementById('game').appendChild(endBtn);
+reset();
+</script>
+</body>
+</html>
