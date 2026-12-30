@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Reserva Selvagem</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <div class="brand-mark">RW</div>
+      <div class="title-block">
+        <h1 id="biomeName">FLORESTA VERDE</h1>
+        <p id="phaseTitle">Fase 1 de 20</p>
+      </div>
+      <div class="resources" aria-label="Recursos">
+        <div class="resource"><span class="coin gold">●</span><b id="gold">4</b></div>
+        <div class="resource"><span class="coin silver">●</span><b id="silver">0</b></div>
+        <div class="resource"><span class="coin blood">●</span><b id="blood">0</b></div>
+        <div class="resource points"><span>★</span><b id="points">0</b><small>/20</small></div>
+      </div>
+    </header>
+
+    <section class="battlefield" aria-label="Tabuleiro">
+      <div class="row-labels"><span>PREVISÃO</span><span>COMBATE INIMIGO</span><span>COMBATE ALIADO</span></div>
+      <div class="board" id="board">
+        <div class="board-row preview" data-row="preview"></div>
+        <div class="board-row enemy" data-row="enemy"></div>
+        <div class="board-row ally" data-row="ally"></div>
+      </div>
+    </section>
+
+    <section class="hud">
+      <div class="hud-side left-actions">
+        <button class="deck-button" id="deckButton" aria-label="Ver baralho">
+          <span>BARALHO</span><b id="deckCount">12</b>
+        </button>
+      </div>
+
+      <div class="hand-wrap">
+        <div class="hand" id="hand"></div>
+        <button class="draw-card" id="drawButton" aria-label="Pegar uma carta"><span></span></button>
+      </div>
+
+      <div class="hud-side right-actions">
+        <button class="blood-button" id="bloodButton" aria-label="Ganhar moeda de sangue">
+          <span class="drop">◆</span><small>MOEDA<br/>DE SANGUE</small>
+        </button>
+        <button class="sacrifice-button" id="sacrificeButton"><span>†</span><small>SACRIFICAR</small></button>
+        <button class="end-button" id="endButton">ENCERRAR<br/>TURNO</button>
+      </div>
+    </section>
+  </main>
+
+  <aside class="deck-modal" id="deckModal" aria-hidden="true">
+    <div class="deck-panel">
+      <header><h2>Seu Baralho</h2><button id="closeDeck">×</button></header>
+      <div class="deck-grid" id="deckGrid"></div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+  <div class="overlay" id="overlay"><div class="overlay-card"><h2 id="overlayTitle"></h2><p id="overlayText"></p><button id="overlayButton">CONTINUAR</button></div></div>
+
+  <script src="game.js"></script>
+</body>
+</html>
