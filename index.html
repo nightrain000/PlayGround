@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>12 Slots de Cartas</title>
+  <style>
+    :root {
+      --ink: #1d1b20;
+      --paper: #f6f1e6;
+      --gold: #c99a45;
+      --slot: rgba(255, 255, 255, 0.055);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255,255,255,.09), transparent 28%),
+        #18181c;
+      overflow-x: hidden;
+    }
+    .game {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 22px clamp(14px, 3vw, 44px) 18px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #f7f2e8;
+      margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 38px; height: 38px; border: 1px solid #a98a55;
+      display: grid; place-items: center; transform: rotate(45deg);
+      background: rgba(201,154,69,.12);
+    }
+    .brand-mark span { transform: rotate(-45deg); color: #ddb96f; font-family: Georgia, serif; font-size: 20px; }
+    h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(18px, 2.5vw, 26px); font-weight: 500; letter-spacing: .02em; }
+    .counter { color: #bdb7ad; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+    .counter strong { color: #fff; font-size: 18px; }
+
+    main {
+      display: grid;
+      place-items: center;
+      min-height: 0;
+    }
+    .board {
+      width: min(1100px, 100%);
+      aspect-ratio: 16 / 7.25;
+      max-height: calc(100vh - 158px);
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: clamp(8px, 1.25vw, 16px);
+      padding: clamp(10px, 1.5vw, 18px);
+      border: 1px solid rgba(205,177,121,.32);
+      background:
+        linear-gradient(rgba(255,255,255,.018), rgba(255,255,255,.018)),
+        radial-gradient(ellipse at center, #2a292a 0%, #202124 72%, #1b1b1f 100%);
+      box-shadow: 0 20px 60px rgba(0,0,0,.32), inset 0 0 80px rgba(0,0,0,.18);
+    }
+    .slot {
+      position: relative;
+      border: 1px solid rgba(219,196,149,.18);
+      border-radius: 5px;
+      background: var(--slot);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      transition: .18s ease;
+    }
+    .slot::before {
+      content: attr(data-num);
+      position: absolute;
+      color: rgba(236,225,202,.12);
+      font-family: Georgia, serif;
+      font-size: clamp(18px, 2.6vw, 34px);
+    }
+    .slot.drag-over { border-color: #dac27f; background: rgba(218,194,127,.12); transform: scale(.97); }
+
+    .card {
+      position: absolute;
+      inset: 5px;
+      border-radius: 4px;
+      background: var(--paper);
+      border: 1px solid #d7ceb9;
+      box-shadow: 0 8px 18px rgba(0,0,0,.28);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      display: grid;
+      grid-template-rows: 20% 1fr 17%;
+      padding: 7px;
+      animation: deal .35s cubic-bezier(.2,.75,.25,1) backwards;
+    }
+    .card:active { cursor: grabbing; }
+    .card.dragging { opacity: .35; }
+    .card.top { z-index: 20; transform: rotate(0) scale(1.04); box-shadow: 0 16px 30px rgba(0,0,0,.55); }
+    @keyframes deal { from { opacity: 0; transform: translateY(-18px) scale(.92); } }
+    .card-head { display: flex; justify-content: space-between; align-items: start; }
+    .rank { font-family: Georgia, serif; font-size: clamp(14px, 1.7vw, 21px); line-height: 1; }
+    .suit { color: var(--accent); font-size: clamp(18px, 2.2vw, 28px); line-height: .8; }
+    .art { display: grid; place-items: center; margin: 4px 0; border: 1px solid rgba(80,70,53,.16); background: radial-gradient(circle, rgba(201,154,69,.13), transparent 65%); }
+    .art .big-suit { color: var(--accent); font-size: clamp(38px, 6vw, 72px); filter: drop-shadow(0 3px 0 rgba(0,0,0,.08)); }
+    .card-name { align-self: end; text-align: center; font-family: Georgia, serif; font-size: clamp(8px, 1vw, 12px); letter-spacing: .08em; text-transform: uppercase; color: #696155; }
+
+    footer {
+      display: flex;
+      justify-content: center;
+      padding-top: 14px;
+    }
+    button {
+      border: 1px solid #71674f;
+      background: transparent;
+      color: #eee7da;
+      height: 42px;
+      padding: 0 18px;
+      border-radius: 3px;
+      font: 600 12px/1 Inter, sans-serif;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: .18s;
+    }
+    button:hover { background: #eee7da; color: #1d1b20; }
+
+    @media (max-width: 700px) {
+      .game { padding: 12px 10px 10px; }
+      .board { width: 100%; aspect-ratio: auto; height: min(68vh, 620px); grid-template-columns: repeat(4, minmax(0,1fr)); grid-template-rows: repeat(3, minmax(0,1fr)); gap: 7px; padding: 7px; }
+      .card { inset: 3px; padding: 4px; }
+      .brand-mark { width: 32px; height: 32px; }
+      header { margin-bottom: 9px; }
+      footer { padding-top: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <header>
+      <div class="brand"><div class="brand-mark"><span>V</span></div><h1>O Arquivo das Cartas</h1></div>
+      <div class="counter"><strong id="count">12</strong> / 12 slots</div>
+    </header>
+    <main>
+      <div class="board" id="board" aria-label="12 slots para cartas"></div>
+    </main>
+    <footer><button id="reset">Embaralhar</button></footer>
+  </div>
+
+  <script>
+    const suits = [
+      ['♠','Espadas','#25232a'], ['♥','Copas','#a33c3c'],
+      ['♦','Ouros','#b67a2d'], ['♣','Pauses','#2f5a4b']
+    ];
+    const ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+    const names = ['Imperador','Forasteiro','Guardião','Aurora','Mensageiro','Abismo','Sábio','Lua','Sol','Viajante','Juíza','Destino','Cavaleiro'];
+
+    const board = document.querySelector('#board');
+    const count = document.querySelector('#count');
+    let cards = [];
+
+    function makeDeck() {
+      cards = Array.from({length:12}, (_, i) => {
+        const suit = suits[i % suits.length];
+        return { id:i, rank:ranks[i], suit:suit[0], suitName:suit[1], accent:suit[2], name:names[i] };
+      });
+    }
+
+    function render() {
+      board.innerHTML = '';
+      cards.forEach((card, i) => {
+        const slot = document.createElement('div');
+        slot.className = 'slot';
+        slot.dataset.index = i;
+        slot.dataset.num = String(i + 1).padStart(2,'0');
+        if (card) {
+          const el = document.createElement('article');
+          el.className = 'card';
+          el.draggable = true;
+          el.dataset.index = i;
+          el.style.setProperty('--accent', card.accent);
+          el.innerHTML = `<div class="card-head"><span class="rank">${card.rank}</span><span class="suit">${card.suit}</span></div><div class="art"><span class="big-suit">${card.suit}</span></div><div class="card-name">${card.name}</div>`;
+          slot.appendChild(el);
+        }
+        board.appendChild(slot);
+      });
+      count.textContent = cards.filter(Boolean).length;
+      bindDrag();
+    }
+
+    let draggedIndex = null;
+    function bindDrag() {
+      document.querySelectorAll('.card').forEach(card => {
+        card.addEventListener('dragstart', e => {
+          draggedIndex = Number(card.dataset.index);
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragend', () => { card.classList.remove('dragging'); draggedIndex = null; document.querySelectorAll('.drag-over').forEach(s => s.classList.remove('drag-over')); });
+        card.addEventListener('pointerdown', () => card.classList.add('top'));
+        card.addEventListener('pointerup', () => card.classList.remove('top'));
+        card.addEventListener('pointerleave', () => card.classList.remove('top'));
+      });
+      document.querySelectorAll('.slot').forEach(slot => {
+        slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('drag-over'); });
+        slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+        slot.addEventListener('drop', e => {
+          e.preventDefault(); slot.classList.remove('drag-over');
+          if (draggedIndex === null) return;
+          const target = Number(slot.dataset.index);
+          [cards[draggedIndex], cards[target]] = [cards[target], cards[draggedIndex]];
+          render();
+        });
+      });
+    }
+
+    document.querySelector('#reset').addEventListener('click', () => {
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+      render();
+    });
+
+    makeDeck();
+    render();
+  </script>
+</body>
+</html>
